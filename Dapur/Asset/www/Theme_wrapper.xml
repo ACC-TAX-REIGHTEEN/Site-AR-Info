@@ -1,1 +1,369 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE html>
+<html b:css='false' b:defaultwidgetversion='2' b:js='false' b:layoutsVersion='3' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<head>
+  <meta charset='UTF-8'/>
+  <meta content='noindex, nofollow' name='robots'/>
+  <meta content='width=device-width, initial-scale=1.0' name='viewport'/>
+  <meta content='#0f172a' name='theme-color'/>
+  <title>Sistem AR&#8212; PTM</title>
 
+  <link crossorigin='anonymous' href='https://script.google.com' rel='preconnect'/>
+  <link crossorigin='anonymous' href='https://script.googleusercontent.com' rel='preconnect'/>
+  <link href='https://script.google.com' rel='dns-prefetch'/>
+  <link href='https://script.googleusercontent.com' rel='dns-prefetch'/>
+
+  <script>
+  //<![CDATA[
+    (function() {
+      var search = window.location.search;
+      if (search.indexOf('m=1') !== -1) {
+        var cleanSearch = search.replace(/([?&])m=1(&|$)/, function(match, p1, p2) {
+          return p2 === '&' ? p1 : '';
+        });
+        window.history.replaceState(null, '', window.location.pathname + cleanSearch + window.location.hash);
+      }
+    })();
+  //]]>
+  </script>
+  <b:skin><![CDATA[]]></b:skin>
+  <style>
+  /*<![CDATA[*/
+    html, body {
+      margin: 0;
+      padding: 0;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #f8fafc;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+
+    #app-frame {
+      position: absolute;
+      top: -5px;
+      left: 0;
+      width: 100%;
+      height: calc(100% + 5px);
+      border: none;
+      opacity: 0;
+      transition: opacity 0.28s ease-out;
+    }
+
+    #app-frame.ready {
+      opacity: 1;
+    }
+
+    #ptm-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99990;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+
+    #ptm-splash.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .ptm-topline {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 3px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .ptm-topline::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -40%;
+      width: 40%;
+      height: 100%;
+      background: linear-gradient(90deg, #0f172a, #2563eb, #10b981);
+      animation: ptmSlide 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    .ptm-brand-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    .ptm-logo-badge {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 17px;
+      letter-spacing: 0.5px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+    }
+
+    .ptm-spinner {
+      width: 22px;
+      height: 22px;
+      border: 2.5px solid #cbd5e1;
+      border-top-color: #0f172a;
+      border-radius: 50%;
+      animation: ptmSpin 0.75s linear infinite;
+    }
+
+    .ptm-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: -0.01em;
+    }
+
+    .ptm-subtitle {
+      font-size: 12.5px;
+      color: #64748b;
+      margin-top: -8px;
+    }
+
+    @keyframes ptmSpin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes ptmSlide {
+      0% { left: -40%; }
+      100% { left: 100%; }
+    }
+
+    #ptm-fallback-bar {
+      display: none;
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 99999;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 14px;
+      border-radius: 999px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    #ptm-fallback-bar.show {
+      display: flex;
+    }
+    .ptm-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ptm-btn-share {
+      background: #10b981;
+      color: #ffffff;
+    }
+    .ptm-btn-dl {
+      background: #3b82f6;
+      color: #ffffff;
+    }
+    .ptm-btn-close {
+      background: transparent;
+      color: #94a3b8;
+      padding: 6px 8px;
+      font-size: 15px;
+    }
+  /*]]>*/
+  </style>
+</head>
+<body>
+  <b:section id='main' showaddelement='no'/>
+
+  <div aria-busy='true' aria-live='polite' id='ptm-splash'>
+    <div class='ptm-topline'/>
+    <div class='ptm-brand-box'>
+      <div class='ptm-logo-badge'>PTM</div>
+      <div class='ptm-title'>PT Prima Tunggal Mandiri</div>
+      <div class='ptm-subtitle'>Menyiapkan ruang kerja...</div>
+      <div class='ptm-spinner'/>
+    </div>
+  </div>
+
+  <iframe allow='geolocation; microphone; camera; fullscreen; web-share; clipboard-write; clipboard-read' id='app-frame'/>
+
+  <div id='ptm-fallback-bar'>
+    <button class='ptm-btn ptm-btn-share' id='ptm-btn-share' type='button'>Bagikan</button>
+    <button class='ptm-btn ptm-btn-dl' id='ptm-btn-dl' style='display:none;' type='button'>Unduh</button>
+    <button aria-label='Tutup' class='ptm-btn ptm-btn-close' id='ptm-btn-close' type='button'>&#10005;</button>
+  </div>
+
+  <script>
+  //<![CDATA[
+    (function() {
+      var frame = document.getElementById('app-frame');
+      var splash = document.getElementById('ptm-splash');
+      var isDismissed = false;
+
+      var _p = ['aHR0cHM6Ly8=', 'c2NyaXB0Lmdvb2dsZS5jb20=', 'L21hY3Jvcy9zLw==', 'L2V4ZWM='];
+      var _k = ['6fYc1vYZHkSxbcyfKA', 'tDmJ-_bp9m-KVWfehd', '9etSKpPK_zgr5So-nJ', 'z8zIO1dDL8pS0GETeh'];
+      var _id = _k.map(function(s) { return s.split('').reverse().join(''); }).join('');
+      frame.src = atob(_p[0]) + atob(_p[1]) + atob(_p[2]) + _id + atob(_p[3]);
+
+      function dismissSplash() {
+        if (isDismissed) return;
+        isDismissed = true;
+        frame.classList.add('ready');
+        splash.classList.add('hidden');
+      }
+
+      frame.addEventListener('load', function() {
+        setTimeout(dismissSplash, 180);
+      });
+
+      setTimeout(dismissSplash, 3500);
+
+      var pendingShare = null;
+      var pendingFile = null;
+      var bar = document.getElementById('ptm-fallback-bar');
+      var btnShare = document.getElementById('ptm-btn-share');
+      var btnDl = document.getElementById('ptm-btn-dl');
+      var btnClose = document.getElementById('ptm-btn-close');
+
+      function triggerDownload(file) {
+        if (!file) return;
+        var url = URL.createObjectURL(file);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = file.name || 'dokumen-ptm.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function() { URL.revokeObjectURL(url); }, 5000);
+      }
+
+      function copyFallback(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function() {
+            execCopy(text);
+          });
+        } else {
+          execCopy(text);
+        }
+      }
+
+      function execCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      function showFallback(shareData, firstFile) {
+        pendingShare = shareData;
+        pendingFile = firstFile || null;
+        btnDl.style.display = pendingFile ? 'inline-block' : 'none';
+        bar.classList.add('show');
+      }
+
+      btnShare.addEventListener('click', function() {
+        if (!pendingShare) return;
+        navigator.share(pendingShare)
+          .then(function() { bar.classList.remove('show'); })
+          .catch(function() {
+            if (pendingFile) triggerDownload(pendingFile);
+          });
+      });
+
+      btnDl.addEventListener('click', function() {
+        if (pendingFile) {
+          triggerDownload(pendingFile);
+          bar.classList.remove('show');
+        }
+      });
+
+      btnClose.addEventListener('click', function() {
+        bar.classList.remove('show');
+      });
+
+      window.addEventListener('message', function(event) {
+        var isGoogleScript = event.origin === 'https://script.google.com' ||
+          (event.origin && event.origin.slice(-22) === '.googleusercontent.com');
+        if (!isGoogleScript || !event.data || !event.data.type) return;
+
+        var msg = event.data;
+
+        if (msg.type === 'PTM_READY') {
+          dismissSplash();
+          return;
+        }
+
+        if (msg.type === 'PTM_COPY' && typeof msg.text === 'string') {
+          copyFallback(msg.text);
+          return;
+        }
+
+        if (msg.type === 'PTM_DOWNLOAD' && msg.file) {
+          var dlFile = new File([msg.file.buffer], msg.file.name || 'file-ptm.png', {
+            type: msg.file.type || 'image/png'
+          });
+          triggerDownload(dlFile);
+          return;
+        }
+
+        if (msg.type === 'PTM_SHARE') {
+          var shareData = {};
+          if (msg.title) shareData.title = msg.title;
+          if (msg.text) shareData.text = msg.text;
+          if (msg.url) shareData.url = msg.url;
+
+          var rebuiltFiles = [];
+          if (Array.isArray(msg.files) && msg.files.length > 0) {
+            for (var i = 0; i < msg.files.length; i++) {
+              var f = msg.files[i];
+              rebuiltFiles.push(new File([f.buffer], f.name || 'gambar-ptm.png', {
+                type: f.type || 'image/png',
+                lastModified: f.lastModified || Date.now()
+              }));
+            }
+            shareData.files = rebuiltFiles;
+          }
+
+          if (navigator.share && (!shareData.files || (navigator.canShare && navigator.canShare({ files: shareData.files })))) {
+            navigator.share(shareData).catch(function(err) {
+              if (err && err.name !== 'AbortError') {
+                showFallback(shareData, rebuiltFiles[0]);
+              }
+            });
+          } else {
+            showFallback(shareData, rebuiltFiles[0]);
+          }
+        }
+      });
+    })();
+  //]]>
+  </script>
+</body>
+</html>
