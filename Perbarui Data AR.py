@@ -1,72 +1,79 @@
 import os
-import subprocess
 import sys
+import glob
+import subprocess
 
 
-def jalankan_otomatisasi():
-    folder_dapur = "Dapur"
+def main():
+    current_dir = os.path.dirname(os.path.abspath(__file__))
 
-    file_syarat = [
-        "0_DownloaderData.py",
-        "1_CopyData.py",
-        "2_AdjDateFormat.py",
-        "3_ARBotTelegram.py",
-        "config.conf",
-    ]
+    if os.path.basename(current_dir) == 'Dapur':
+        dapur_dir = current_dir
+    else:
+        dapur_dir = os.path.join(current_dir, 'Dapur')
 
-    print("--> Memeriksa struktur folder dan file...")
+    print("--> === OTOMATISASI PEMBARUAN DATABASE AR SITUS ===")
 
-    if not os.path.exists(folder_dapur) or not os.path.isdir(folder_dapur):
-        print(f"--> [ERROR] Folder '{folder_dapur}' tidak ditemukan!")
-        input("--> Tekan Enter untuk keluar.")
+    if not os.path.exists(dapur_dir):
+        print(f"--> [ERROR] Folder '{dapur_dir}' tidak ditemukan!")
+        input("Program telah selesai di jalankan dan tekan enter untuk keluar.")
         return
 
-    for file in file_syarat:
-        jalur_file = os.path.join(folder_dapur, file)
-        if not os.path.isfile(jalur_file):
-            print(
-                f"--> [ERROR] File '{file}' tidak ditemukan di dalam folder '{folder_dapur}'."
-            )
-            input("--> Tekan Enter untuk keluar.")
-            return
+    required_files = [
+        '__init__.py',
+        '1_CopyData.py',
+        '2_AdjDateFormat.py',
+        '3_ARInjectionToSS.py',
+        'config.conf',
+        'credentials.json',
+    ]
 
-    print("--> Semua file syarat ditemukan. Memulai proses...\n")
+    missing_files = [
+        f
+        for f in required_files
+        if not os.path.exists(os.path.join(dapur_dir, f))
+    ]
 
-    scripts_persiapan = ["0_DownloaderData.py", "1_CopyData.py", "2_AdjDateFormat.py"]
-
-    try:
-        for script in scripts_persiapan:
-            print(f"--> Memulai eksekusi: {script}")
-
-            proses = subprocess.run([sys.executable, script], cwd=folder_dapur)
-
-            if proses.returncode != 0:
-                print(
-                    f"--> [ERROR] {script} berhenti dengan kesalahan (Code {proses.returncode})."
-                )
-                input("--> Tekan Enter untuk keluar.")
-                return
-
-            print(f"--> Selesai: {script}\n")
-
-        print("--> ==================================================")
-        print("--> Memulai eksekusi 3_ARBotTelegram.py")
-        print("--> Bot Telegram aktif dan berjalan secara terus-menerus.")
-        print("--> Tekan Ctrl+C kapan saja untuk menghentikan Bot.")
-        print("--> ==================================================\n")
-
-        subprocess.run([sys.executable, "3_ARBotTelegram.py"], cwd=folder_dapur)
-
-    except KeyboardInterrupt:
+    if missing_files:
         print(
-            "--> [INFO] Bot Telegram berhasil dihentikan oleh pengguna (Ctrl+C)."
+            "--> [ERROR] Proses digagalkan! Berkas berikut tidak ditemukan di folder Dapur:"
         )
-    except Exception as e:
-        print(f"--> [ERROR] Terjadi kesalahan yang tidak terduga: {e}")
+        for mf in missing_files:
+            print(f"--> - {mf}")
+        input("Program telah selesai di jalankan dan tekan enter untuk keluar.")
+        return
 
-    print("--> Seluruh alur kerja telah selesai.")
-    input("--> Tekan Enter untuk keluar.")
+    print("--> [OK] Semua berkas persyaratan lengkap.")
+
+    xlsx_files = glob.glob(os.path.join(dapur_dir, '*.xlsx'))
+    if xlsx_files:
+        print(
+            f"--> [INFO] Ditemukan {len(xlsx_files)} berkas Excel sisa. Menghapus..."
+        )
+        for xfile in xlsx_files:
+            try:
+                os.remove(xfile)
+                print(f"--> - Berhasil menghapus: {os.path.basename(xfile)}")
+            except Exception as e:
+                print(f"--> - Gagal menghapus {os.path.basename(xfile)}: {e}")
+    else:
+        print("--> [INFO] Tidak ada berkas .xlsx yang perlu dihapus.")
+
+    scripts_to_run = ['1_CopyData.py', '2_AdjDateFormat.py', '3_ARInjectionToSS.py']
+
+    for script_name in scripts_to_run:
+        print(f"--> MENJALANKAN: {script_name}")
+        
+        result = subprocess.run([sys.executable, script_name], cwd=dapur_dir)
+
+        if result.returncode != 0:
+            print(
+                f"--> [ERROR] Skrip {script_name} berhenti dengan kesalahan (Code: {result.returncode})."
+            )
+            break
+
+    input("Program telah selesai di jalankan dan tekan enter untuk keluar.")
 
 
-if __name__ == "__main__":
-    jalankan_otomatisasi()
+if __name__ == '__main__':
+    main()
