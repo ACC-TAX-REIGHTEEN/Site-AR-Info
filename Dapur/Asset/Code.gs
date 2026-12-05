@@ -1,4 +1,4 @@
-var CACHE_TTL_SECONDS = 10800;
+var CACHE_TTL_SECONDS = 21600;
 var CACHE_CHUNK_SIZE = 75000;
 var TOKEN_TTL_SECONDS = 21600;
 var MAX_LOGIN_ATTEMPTS = 3;
@@ -740,4 +740,8 @@ function getARData(token, forceRefresh) {
     nopelItems: nopelItems,
     nopelWaktuPembaruan: nopelWaktuPembaruan
   };
+}
+
+function authDrive() {
+  DriveApp.getRootFolder();
 }

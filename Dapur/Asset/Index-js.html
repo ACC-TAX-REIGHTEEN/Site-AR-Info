@@ -28,7 +28,7 @@
 
   const NOPEL_DEBOUNCE_MS = 200;
   const NOPEL_RENDER_LIMIT = 100;
-  const LOCAL_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
+  const LOCAL_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
   const LOCAL_CACHE_CHUNK_SIZE = 200000;
 
   let watchlistSelectedEntities = new Set();
@@ -495,6 +495,9 @@
     clearLocalChunkedCache(getLocalCacheKey('ar'));
     clearLocalChunkedCache(getLocalCacheKey('nopel'));
     clearLocalChunkedCache(getLocalCacheKey('pelunasan'));
+    if (typeof pelClearAllArchiveStorage === 'function') {
+      pelClearAllArchiveStorage();
+    }
   }
 
   function handleLogin(e) {

@@ -82,7 +82,7 @@
     { key: 'tglCek', label: 'Tgl Bayar' },
     { key: 'nilaiTerima', label: 'Pembayaran' },
     { key: 'diskon', label: 'Diskon' },
-	{ key: 'namaBank', label: 'Nama Bank' },
+    { key: 'namaBank', label: 'Nama Bank' },
     { key: 'noCek', label: 'No. Cek' },
     { key: 'namaPenjual', label: 'Nama Penjual' },
     { key: 'noForm', label: 'No. Form' }
@@ -145,6 +145,45 @@
       guard++;
     }
     return res;
+  }
+
+  function pelGetArchiveStorageKey(ym) {
+    const safeUser = String(currentUser || '').trim().toUpperCase();
+    return `ptm_pel_arc_${ym}_${safeUser}`;
+  }
+
+  function pelLoadArchiveFromStorage(ym) {
+    try {
+      const raw = localStorage.getItem(pelGetArchiveStorageKey(ym));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function pelSaveArchiveToStorage(ym, items) {
+    try {
+      localStorage.setItem(pelGetArchiveStorageKey(ym), JSON.stringify(items || []));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function pelClearAllArchiveStorage() {
+    try {
+      const prefix = 'ptm_pel_arc_';
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.indexOf(prefix) === 0) {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach(k => localStorage.removeItem(k));
+    } catch (e) {}
   }
 
   function pelInitMainTableColumnVisibility() {
@@ -286,6 +325,7 @@
     pelState.selectedGroupKeys.clear();
     pelState.expandedCombinedKeys.clear();
     pelState.pendingPreselectCustomers = null;
+    pelClearAllArchiveStorage();
     pelCloseDatePicker();
   }
 
@@ -319,6 +359,7 @@
     if (typeof clearLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
       clearLocalChunkedCache(getLocalCacheKey('pelunasan'));
     }
+    pelClearAllArchiveStorage();
     pelState.archiveCacheByMonth = {};
     pelState.loadedArchiveRanges = [];
     pelState.isLoaded = false;
@@ -401,7 +442,7 @@
 
     const waktuEl = document.getElementById('pelWaktuPembaruan');
     if (waktuEl) {
-      waktuEl.innerText = 'Pembaruan Data: ' + pelState.waktuPembaruan + (isFromLocalCache ? ' (Memori Lokal)' : '');
+      waktuEl.innerText = 'Pembaruan Data: ' + pelState.waktuPembaruan + (isFromLocalCache ? ' (Memori Lokal 6 Jam)' : '');
     }
 
     pelUpdateDateRangeDisplay();
@@ -452,7 +493,7 @@
     box.classList.remove('hidden');
     const monthsDesc = pelState.availableArchiveMonths.slice().reverse();
     list.innerHTML = monthsDesc.map(function(ym) {
-      const isLoaded = Boolean(pelState.archiveCacheByMonth[ym]);
+      const isLoaded = Boolean(pelState.archiveCacheByMonth[ym]) || Boolean(pelLoadArchiveFromStorage(ym));
       const cls = isLoaded ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50';
       return `<button type="button" onclick="pelSelectArchiveMonth('${ym}')" class="px-2 py-1 rounded-md border text-[11px] font-semibold transition ${cls}">${pelFormatYmLabel(ym)}</button>`;
     }).join('');
@@ -759,9 +800,20 @@
 
     const archiveEnd = pelState.endIso < cutoff ? pelState.endIso : cutoff;
     const monthsNeeded = pelListMonthsBetween(pelState.startIso, archiveEnd);
+
+    monthsNeeded.forEach(ym => {
+      if (!pelState.archiveCacheByMonth[ym]) {
+        const localData = pelLoadArchiveFromStorage(ym);
+        if (localData) {
+          pelState.archiveCacheByMonth[ym] = localData;
+        }
+      }
+    });
+
     const missing = monthsNeeded.filter(ym => !pelState.archiveCacheByMonth[ym]);
 
     if (missing.length === 0) {
+      pelRenderArchiveMonthPills();
       pelRebuildEntitiesAndRender();
       return;
     }
@@ -805,9 +857,13 @@
           }
         });
 
+        missing.forEach(ym => {
+          pelSaveArchiveToStorage(ym, pelState.archiveCacheByMonth[ym] || []);
+        });
+
         pelRenderArchiveMonthPills();
         if (res.loadedMonths && res.loadedMonths.length > 0) {
-          showToast('Arsip Drive dimuat: ' + res.loadedMonths.map(pelFormatYmLabel).join(', '), 'success');
+          showToast('Arsip Drive tersimpan di memori perangkat: ' + res.loadedMonths.map(pelFormatYmLabel).join(', '), 'success');
         }
         pelRebuildEntitiesAndRender();
       })
