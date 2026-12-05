@@ -101,6 +101,37 @@
     d.setDate(d.getDate() + delta);
     return d.getFullYear() + '-' + pelPad2(d.getMonth() + 1) + '-' + pelPad2(d.getDate());
   }
+
+  function pelEnsureClientIso_(isoStr, rawText) {
+    if (isoStr && /^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr;
+    const str = String(rawText || '').trim();
+    if (!str || str.toLowerCase() === 'belum lunas') return '';
+
+    const textMatch = str.match(/^(\d{1,2})[\s\-\/]+([A-Za-z]+)[\s\-\/]+(\d{2,4})$/);
+    if (textMatch) {
+      const monthMap = {
+        'jan': '01', 'januari': '01',
+        'feb': '02', 'peb': '02', 'februari': '02', 'pebruari': '02',
+        'mar': '03', 'maret': '03',
+        'apr': '04', 'april': '04',
+        'mei': '05', 'may': '05',
+        'jun': '06', 'juni': '06',
+        'jul': '07', 'juli': '07',
+        'agu': '08', 'ags': '08', 'agt': '08', 'agustus': '08',
+        'sep': '09', 'sept': '09', 'september': '09',
+        'okt': '10', 'oct': '10', 'oktober': '10',
+        'nov': '11', 'nop': '11', 'november': '11', 'nopember': '11',
+        'des': '12', 'dec': '12', 'desember': '12'
+      };
+      const d = pelPad2(Number(textMatch[1]));
+      const m = monthMap[textMatch[2].toLowerCase()];
+      let y = Number(textMatch[3]);
+      if (y < 100) y += 2000;
+      if (m && d >= 1 && d <= 31) return y + '-' + m + '-' + d;
+    }
+    return '';
+  }
+
   function pelFormatIsoIndo(isoStr) {
     if (!isoStr) return '-';
     const p = String(isoStr).split('-');
@@ -433,7 +464,15 @@
     pelState.activeMaxIso = res.activeMaxIso || pelState.upperIso;
     pelState.hasArchiveDrive = Boolean(res.hasArchiveDrive);
     pelState.availableArchiveMonths = Array.isArray(res.availableArchiveMonths) ? res.availableArchiveMonths : [];
-    pelState.activeItems = Array.isArray(res.items) ? res.items : [];
+    
+    pelState.activeItems = (Array.isArray(res.items) ? res.items : []).map(it => {
+      const fixedIso = pelEnsureClientIso_(it.tglCekIso, it.tglCek);
+      if (fixedIso && (!it.tglCekIso || it.tglCek.includes('Nop') || it.tglCek.includes('Peb'))) {
+        it.tglCekIso = fixedIso;
+        it.tglCek = pelFormatIsoIndo(fixedIso);
+      }
+      return it;
+    });
 
     if (!pelState.startIso || !pelState.endIso) {
       pelState.startIso = pelState.activeMinIso < pelState.cutoffIso ? pelState.activeMinIso : pelState.cutoffIso;
@@ -562,7 +601,7 @@
     if (willOpen) {
       pelRenderCustomYearDropdown();
       menu.classList.remove('hidden');
-      if (chev) chev.classList.add('rotate-180');
+      if (chev) chev.classList.remove('rotate-180');
     } else {
       menu.classList.add('hidden');
       if (chev) chev.classList.remove('rotate-180');
@@ -850,6 +889,11 @@
 
         missing.forEach(ym => { if (!pelState.archiveCacheByMonth[ym]) pelState.archiveCacheByMonth[ym] = []; });
         (res.items || []).forEach(item => {
+          const fixedIso = pelEnsureClientIso_(item.tglCekIso, item.tglCek);
+          if (fixedIso) {
+            item.tglCekIso = fixedIso;
+            item.tglCek = pelFormatIsoIndo(fixedIso);
+          }
           const ym = item.tglCekIso ? item.tglCekIso.substring(0, 7) : '';
           if (ym) {
             if (!pelState.archiveCacheByMonth[ym]) pelState.archiveCacheByMonth[ym] = [];
@@ -914,7 +958,11 @@
   function pelGetPaymentsInSelectedDateRange(allMerged) {
     const s = pelState.startIso, e = pelState.endIso;
     if (!s || !e) return allMerged;
-    return allMerged.filter(it => !it.tglCekIso || (it.tglCekIso >= s && it.tglCekIso <= e));
+    return allMerged.filter(it => {
+      const iso = it.tglCekIso || pelEnsureClientIso_(it.tglCekIso, it.tglCek);
+      if (!iso) return false;
+      return (iso >= s && iso <= e);
+    });
   }
 
   function pelBuildCustomerEntities() {
@@ -1099,15 +1147,16 @@
 
     const combinedMap = {};
     allMerged.forEach(it => {
-      if (!it.tglCekIso) return;
-      const ck = it.noPelanggan + '||' + it.tglCekIso;
+      const fixedIso = it.tglCekIso || pelEnsureClientIso_(it.tglCekIso, it.tglCek);
+      if (!fixedIso) return;
+      const ck = it.noPelanggan + '||' + fixedIso;
       if (!combinedMap[ck]) {
         combinedMap[ck] = {
           key: ck,
           noPelanggan: it.noPelanggan,
           namaPelanggan: it.namaPelanggan,
           tglCek: it.tglCek,
-          tglCekIso: it.tglCekIso,
+          tglCekIso: fixedIso,
           totalNilaiTerima: 0,
           totalDiskon: 0,
           fakturSet: new Set(),
@@ -1214,8 +1263,9 @@
         sumDiskon += (Number(r.diskon) || 0);
         sumTotalDiterimaRange += (Number(r.totalDiterima) || 0);
 
-        if (r.tglCekIso) {
-          const ck = r.noPelanggan + '||' + r.tglCekIso;
+        const fixedIso = r.tglCekIso || pelEnsureClientIso_(r.tglCekIso, r.tglCek);
+        if (fixedIso) {
+          const ck = r.noPelanggan + '||' + fixedIso;
           const cb = combinedMap[ck];
           if (cb && cb.items.length > 1 && !seenCk[ck]) {
             seenCk[ck] = true;
@@ -1292,7 +1342,8 @@
       grp.rows.forEach((r, rIdx) => {
         const isFirst = rIdx === 0;
         const rowCls = r.isUnpaidPlaceholder ? 'pel-unpaid-row cursor-pointer transition' : (isChecked ? 'bg-blue-50/75 cursor-pointer transition' : 'hover:bg-slate-50 cursor-pointer transition');
-        const ck = r.tglCekIso ? (r.noPelanggan + '||' + r.tglCekIso) : '';
+        const fixedIso = r.tglCekIso || pelEnsureClientIso_(r.tglCekIso, r.tglCek);
+        const ck = fixedIso ? (r.noPelanggan + '||' + fixedIso) : '';
         const cbInfo = ck ? pelState.combinedPaymentMap[ck] : null;
         const isCombined = Boolean(cbInfo && cbInfo.items.length > 1);
 
