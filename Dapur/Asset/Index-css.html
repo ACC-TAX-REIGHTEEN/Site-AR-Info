@@ -1,0 +1,128 @@
+<style type="text/tailwindcss">
+  @layer base {
+    img {
+      display: inline-block;
+    }
+  }
+</style>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+
+  html, body {
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-x: clip;
+    touch-action: pan-x pan-y;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  header.sticky,
+  .safe-bottom {
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    backface-visibility: hidden;
+  }
+
+  @media (max-width: 639px) {
+    input[type="text"],
+    input[type="password"],
+    input[type="search"],
+    select,
+    textarea {
+      font-size: 12px;
+    }
+  }
+
+  .bg-navy { background-color: #0b2545; }
+  .text-navy { color: #0b2545; }
+  .border-navy { border-color: #0b2545; }
+
+  .safe-bottom {
+    padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .modal-consistent-h {
+    height: 90vh;
+    height: 90dvh;
+    max-height: 90vh;
+    max-height: 90dvh;
+  }
+
+  .sidebar-drawer {
+    transform: translateX(-100%);
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .sidebar-drawer.is-open {
+    transform: translateX(0);
+  }
+
+  #appShell {
+    transition: padding-left 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @media (min-width: 1024px) {
+    #appShell.sidebar-desktop-open {
+      padding-left: 16rem;
+    }
+  }
+
+  @keyframes toastSlideIn {
+    from { opacity: 0; transform: translateY(-16px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toastSlideOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to { opacity: 0; transform: translateY(-16px) scale(0.96); }
+  }
+  .toast-enter { animation: toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .toast-exit { animation: toastSlideOut 0.2s ease-in forwards; }
+
+  .watermark-overlay {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    user-select: none;
+    z-index: 20;
+  }
+
+  .bank-check-box {
+    position: relative;
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    border-radius: 4px;
+    border: 1.5px solid #9ca3af;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .bank-check-box.is-checked {
+    background-color: #0b2545;
+    border-color: #0b2545;
+  }
+  .bank-check-box.is-checked.is-locked {
+    background-color: #1e3a5f;
+    border-color: #1e3a5f;
+  }
+  .bank-check-mark {
+    position: absolute;
+    left: 4.5px;
+    top: 1px;
+    width: 5px;
+    height: 9px;
+    border-right: 2px solid #ffffff;
+    border-bottom: 2px solid #ffffff;
+    box-sizing: border-box;
+    transform: rotate(45deg);
+    opacity: 0;
+  }
+  .bank-check-box.is-checked .bank-check-mark {
+    opacity: 1;
+  }
+</style>

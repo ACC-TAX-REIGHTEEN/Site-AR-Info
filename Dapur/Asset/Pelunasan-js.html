@@ -1,0 +1,1759 @@
+<script>
+  const PEL_MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+  const PEL_MONTHS_FULL_ID = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  const PEL_RENDER_GROUP_LIMIT = 80;
+
+  const pelMainTableColumns = [
+    { key: 'noPelanggan', label: 'No. Pelanggan', category: 'pelanggan' },
+    { key: 'namaPelanggan', label: 'Nama Pelanggan', category: 'pelanggan' },
+    { key: 'noFaktur', label: 'No. Faktur', category: 'piutang' },
+    { key: 'tglFaktur', label: 'Tgl Faktur', category: 'piutang' },
+    { key: 'term', label: 'Term', category: 'piutang' },
+    { key: 'nilaiFaktur', label: 'Nilai Faktur', category: 'piutang' },
+    { key: 'tglBayar', label: 'Tgl Bayar', category: 'pelunasan' },
+    { key: 'pembayaran', label: 'Pembayaran', category: 'pelunasan' },
+    { key: 'diskon', label: 'Diskon', category: 'pelunasan' },
+    { key: 'namaBank', label: 'Nama Bank', category: 'pelunasan' },
+    { key: 'noCek', label: 'No. Cek', category: 'pelunasan' },
+    { key: 'namaPenjual', label: 'Nama Penjual', category: 'piutang' },
+    { key: 'noForm', label: 'No. Form', category: 'pelunasan' }
+  ];
+
+  const pelState = {
+    isLoaded: false,
+    isLoading: false,
+    isLoadingArchive: false,
+    waktuPembaruan: '-',
+    todayIso: '',
+    cutoffIso: '',
+    upperIso: '',
+    activeMinIso: '',
+    activeMaxIso: '',
+    hasArchiveDrive: false,
+    availableArchiveMonths: [],
+
+    activeItems: [],
+    archiveCacheByMonth: {},
+    loadedArchiveRanges: [],
+
+    startIso: '',
+    endIso: '',
+    draftStartIso: '',
+    draftEndIso: '',
+    calViewYear: new Date().getFullYear(),
+    calViewMonth: new Date().getMonth(),
+    isDatePickerOpen: false,
+
+    activeDateTargetMode: 'start',
+
+    includeUnpaid: false,
+    invoiceSearch: '',
+    customerSearch: '',
+    customerEntities: [],
+    selectedCustomers: new Set(),
+
+    currentGroups: [],
+    selectedGroupKeys: new Set(),
+    combinedPaymentMap: {},
+    expandedCombinedKeys: new Set(),
+    showAllGroups: false,
+
+    mainColVis: {},
+    isMainColBoxOpen: false,
+
+    previewGroups: [],
+    previewColVis: [true, true, true, true, true, true, true, true, true, true, true, true],
+    isPreviewColBoxOpen: false,
+    isGreetingEnabled: false,
+    isClosingEnabled: false,
+    cachedShareFile: null,
+    previewShareWarmupTimer: null,
+
+    pendingPreselectCustomers: null
+  };
+
+  const pelPreviewColumns = [
+    { key: 'noPelanggan', label: 'No. Pelanggan' },
+    { key: 'namaPelanggan', label: 'Nama Pelanggan' },
+    { key: 'noFaktur', label: 'No. Faktur' },
+    { key: 'tglFaktur', label: 'Tgl Faktur' },
+    { key: 'term', label: 'Term' },
+    { key: 'nilaiFaktur', label: 'Nilai Faktur' },
+    { key: 'tglCek', label: 'Tgl Bayar' },
+    { key: 'nilaiTerima', label: 'Pembayaran' },
+    { key: 'diskon', label: 'Diskon' },
+    { key: 'noCek', label: 'No. Cek' },
+    { key: 'namaPenjual', label: 'Nama Penjual' },
+    { key: 'noForm', label: 'No. Form' }
+  ];
+
+  let pelInvoiceDebounceTimer = null;
+
+  function pelPad2(n) { return n < 10 ? '0' + n : String(n); }
+  function pelGetClientTodayIso() {
+    const d = new Date();
+    return d.getFullYear() + '-' + pelPad2(d.getMonth() + 1) + '-' + pelPad2(d.getDate());
+  }
+  function pelAddDaysIso(isoStr, delta) {
+    const p = String(isoStr || pelGetClientTodayIso()).split('-');
+    const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    d.setDate(d.getDate() + delta);
+    return d.getFullYear() + '-' + pelPad2(d.getMonth() + 1) + '-' + pelPad2(d.getDate());
+  }
+  function pelFormatIsoIndo(isoStr) {
+    if (!isoStr) return '-';
+    const p = String(isoStr).split('-');
+    if (p.length !== 3) return isoStr;
+    const m = Number(p[1]);
+    if (m < 1 || m > 12) return isoStr;
+    return pelPad2(Number(p[2])) + ' ' + PEL_MONTHS_ID[m - 1] + ' ' + p[0];
+  }
+  function pelFormatYmLabel(ym) {
+    const p = String(ym || '').split('-');
+    if (p.length !== 2) return ym;
+    const m = Number(p[1]);
+    return (PEL_MONTHS_ID[m - 1] || p[1]) + ' ' + p[0];
+  }
+  function pelFormatNum(num) {
+    const val = Number(num);
+    if (isNaN(val) || Math.abs(val) < 0.005) return '0';
+    const isNeg = val < 0;
+    const absVal = Math.abs(val);
+    const hasDecimal = Math.abs(absVal - Math.round(absVal)) >= 0.005;
+    let formatted;
+    if (hasDecimal) {
+      const fixed = absVal.toFixed(2).replace(/0$/, '');
+      const parts = fixed.split('.');
+      formatted = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + parts[1];
+    } else {
+      formatted = Math.round(absVal).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+    return isNeg ? '-' + formatted : formatted;
+  }
+  function pelListMonthsBetween(startIso, endIso) {
+    if (!startIso || !endIso || startIso > endIso) return [];
+    const s = startIso.split('-').map(Number);
+    const e = endIso.split('-').map(Number);
+    let y = s[0], m = s[1];
+    const res = [];
+    let guard = 0;
+    while ((y < e[0] || (y === e[0] && m <= e[1])) && guard < 120) {
+      res.push(y + '-' + pelPad2(m));
+      m++;
+      if (m > 12) { m = 1; y++; }
+      guard++;
+    }
+    return res;
+  }
+
+  function pelInitMainTableColumnVisibility() {
+    pelMainTableColumns.forEach(c => { pelState.mainColVis[c.key] = true; });
+    try {
+      const saved = localStorage.getItem('ptm_pel_main_col_vis');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          pelMainTableColumns.forEach(c => {
+            if (parsed[c.key] !== undefined) pelState.mainColVis[c.key] = Boolean(parsed[c.key]);
+          });
+        }
+      }
+    } catch (e) {}
+    pelRenderMainColumnCheckboxes();
+  }
+
+  function pelToggleMainTableColumnBox() {
+    pelState.isMainColBoxOpen = !pelState.isMainColBoxOpen;
+    const box = document.getElementById('pelMainColumnBox');
+    const toggleBtn = document.getElementById('btnPelMainColToggle');
+    if (!box || !toggleBtn) return;
+
+    if (pelState.isMainColBoxOpen) {
+      const rect = toggleBtn.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      
+      if (spaceBelow < 300) {
+        box.classList.remove('top-full', 'mt-1.5');
+        box.classList.add('bottom-full', 'mb-1.5');
+      } else {
+        box.classList.remove('bottom-full', 'mb-1.5');
+        box.classList.add('top-full', 'mt-1.5');
+      }
+      box.classList.remove('hidden');
+    } else {
+      box.classList.add('hidden');
+    }
+  }
+
+  function pelRenderMainColumnCheckboxes() {
+    const cont = document.getElementById('pelMainColumnCheckboxes');
+    const badge = document.getElementById('pelMainColBadge');
+    if (!cont) return;
+
+    let activeCount = 0;
+    cont.innerHTML = pelMainTableColumns.map(col => {
+      const isChecked = pelState.mainColVis[col.key] !== false;
+      if (isChecked) activeCount++;
+      const catBadge = col.category === 'piutang'
+        ? '<span class="text-[9px] font-bold text-blue-700 bg-blue-50 px-1 py-0.2 rounded border border-blue-200">Piutang</span>'
+        : (col.category === 'pelunasan' ? '<span class="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-200">Bayar</span>' : '');
+
+      return `
+        <label class="flex items-center justify-between p-1.5 hover:bg-slate-50 rounded cursor-pointer select-none">
+          <span class="inline-flex items-center gap-2">
+            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="pelSetMainColumnVis('${col.key}', this.checked)" class="rounded text-navy focus:ring-navy h-4 w-4">
+            <span class="text-[11px] font-medium text-slate-700">${col.label}</span>
+          </span>
+          ${catBadge}
+        </label>
+      `;
+    }).join('');
+
+    if (badge) badge.innerText = `${activeCount}/${pelMainTableColumns.length}`;
+  }
+
+  function pelSetMainColumnVis(colKey, isVisible) {
+    pelState.mainColVis[colKey] = Boolean(isVisible);
+    try {
+      localStorage.setItem('ptm_pel_main_col_vis', JSON.stringify(pelState.mainColVis));
+    } catch (e) {}
+    pelRenderMainColumnCheckboxes();
+    pelApplyMainColumnVisibilityToTable();
+  }
+
+  function pelToggleAllMainTableColumns(status) {
+    pelMainTableColumns.forEach(c => { pelState.mainColVis[c.key] = Boolean(status); });
+    try {
+      localStorage.setItem('ptm_pel_main_col_vis', JSON.stringify(pelState.mainColVis));
+    } catch (e) {}
+    pelRenderMainColumnCheckboxes();
+    pelApplyMainColumnVisibilityToTable();
+  }
+
+  function pelApplyMainColumnVisibilityToTable() {
+    const table = document.getElementById('pelMainTableElement');
+    if (!table) return;
+
+    pelMainTableColumns.forEach(col => {
+      const show = pelState.mainColVis[col.key] !== false;
+      const th = table.querySelector(`thead th[data-col="${col.key}"]`);
+      if (th) th.style.display = show ? '' : 'none';
+
+      const cells = table.querySelectorAll(`tbody td[data-col="${col.key}"]`);
+      cells.forEach(td => { td.style.display = show ? '' : 'none'; });
+    });
+
+    let visibleLeading = 0;
+    const leadingCols = ['noPelanggan', 'namaPelanggan', 'noFaktur', 'tglFaktur', 'term', 'nilaiFaktur', 'tglBayar'];
+    leadingCols.forEach(k => { if (pelState.mainColVis[k] !== false) visibleLeading++; });
+
+    let visibleTrailing = 0;
+    const trailingCols = ['namaBank', 'noCek', 'namaPenjual', 'noForm'];
+    trailingCols.forEach(k => { if (pelState.mainColVis[k] !== false) visibleTrailing++; });
+
+    const totalVisible = Object.values(pelState.mainColVis).filter(Boolean).length + 1;
+
+    table.querySelectorAll('.pel-group-subtotal').forEach(tr => {
+      const subLabelTd = tr.querySelector('.pel-subtotal-label');
+      const tailTd = tr.querySelector('.pel-subtotal-tail');
+      if (subLabelTd) subLabelTd.colSpan = Math.max(1, visibleLeading);
+      if (tailTd) tailTd.colSpan = Math.max(1, visibleTrailing);
+    });
+
+    table.querySelectorAll('.pel-group-meta').forEach(tr => {
+      const metaLabelTd = tr.querySelector('.pel-meta-label');
+      const metaTailTd = tr.querySelector('.pel-meta-tail');
+      if (metaLabelTd) metaLabelTd.colSpan = Math.max(1, visibleLeading);
+      const visibleDiskon = (pelState.mainColVis['diskon'] !== false ? 1 : 0);
+      if (metaTailTd) metaTailTd.colSpan = Math.max(1, visibleTrailing + visibleDiskon);
+    });
+
+    table.querySelectorAll('.pel-group-spacer td, .pel-combined-row td').forEach(td => {
+      td.colSpan = totalVisible;
+    });
+  }
+
+  function pelResetStateOnLogout() {
+    pelState.isLoaded = false;
+    pelState.isLoading = false;
+    pelState.activeItems = [];
+    pelState.archiveCacheByMonth = {};
+    pelState.loadedArchiveRanges = [];
+    pelState.customerEntities = [];
+    pelState.selectedCustomers.clear();
+    pelState.currentGroups = [];
+    pelState.selectedGroupKeys.clear();
+    pelState.expandedCombinedKeys.clear();
+    pelState.pendingPreselectCustomers = null;
+    pelCloseDatePicker();
+  }
+
+  function pelOnViewActivated(preselectCustomers) {
+    if (preselectCustomers) {
+      pelState.pendingPreselectCustomers = Array.isArray(preselectCustomers) ? preselectCustomers : [preselectCustomers];
+    }
+    pelInitMainTableColumnVisibility();
+
+    pelState.isGreetingEnabled = localStorage.getItem('ptm_pel_greeting_enabled') === 'true';
+    pelState.isClosingEnabled = localStorage.getItem('ptm_pel_closing_enabled') === 'true';
+
+    if (!pelState.isLoaded && !pelState.isLoading) {
+      pelLoadActiveData(false);
+    } else if (pelState.isLoaded) {
+      if (pelState.pendingPreselectCustomers) pelApplyPendingPreselect();
+      pelRebuildEntitiesAndRender();
+    }
+  }
+
+  function pelSetRefreshLoading(isLoading) {
+    const btn = document.getElementById('btnPelRefresh');
+    if (!btn) return;
+    btn.disabled = isLoading;
+    btn.classList.toggle('opacity-60', isLoading);
+    const span = btn.querySelector('span');
+    if (span) span.innerText = isLoading ? 'Memuat...' : 'Segarkan';
+  }
+
+  function pelForceRefresh() {
+    if (typeof clearLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
+      clearLocalChunkedCache(getLocalCacheKey('pelunasan'));
+    }
+    pelState.archiveCacheByMonth = {};
+    pelState.loadedArchiveRanges = [];
+    pelState.isLoaded = false;
+    showToast('Menyegarkan data Pelunasan terbaru dari server...', 'info', 2500);
+    pelLoadActiveData(true);
+  }
+
+  function pelLoadActiveData(forceRefresh) {
+    if (!forceRefresh && typeof readLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
+      const cached = readLocalChunkedCache(getLocalCacheKey('pelunasan'), LOCAL_CACHE_TTL_MS);
+      if (cached && cached.data && Array.isArray(cached.data.items)) {
+        pelApplyActivePayload(cached.data, true);
+        return;
+      }
+    }
+
+    pelState.isLoading = true;
+    pelSetRefreshLoading(true);
+    const tbody = document.getElementById('pelTableBody');
+    if (tbody) tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 text-gray-400">Mengambil data Pelunasan dari server...</td></tr>';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        pelState.isLoading = false;
+        pelSetRefreshLoading(false);
+
+        if (!res || res.success === false) {
+          if (res && res.authExpired && typeof handleAuthExpired === 'function') {
+            handleAuthExpired(res.message);
+            return;
+          }
+          const errMsg = (res && res.message) || 'Gagal memuat data Pelunasan.';
+          showToast(errMsg, 'error');
+          if (tbody) tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 text-red-500 font-medium">' + escapeHtml(errMsg) + '</td></tr>';
+          return;
+        }
+
+        if (typeof writeLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
+          writeLocalChunkedCache(getLocalCacheKey('pelunasan'), {
+            waktuPembaruan: res.waktuPembaruan || '-',
+            todayIso: res.todayIso || pelGetClientTodayIso(),
+            cutoffIso: res.cutoffIso || pelAddDaysIso(pelGetClientTodayIso(), -45),
+            upperIso: res.upperIso || pelAddDaysIso(pelGetClientTodayIso(), 45),
+            activeMinIso: res.activeMinIso || '',
+            activeMaxIso: res.activeMaxIso || '',
+            hasArchiveDrive: Boolean(res.hasArchiveDrive),
+            availableArchiveMonths: res.availableArchiveMonths || [],
+            items: res.items || []
+          });
+        }
+
+        pelApplyActivePayload(res, false);
+        if (forceRefresh) showToast('Data Pelunasan berhasil disegarkan!', 'success');
+      })
+      .withFailureHandler(function(err) {
+        pelState.isLoading = false;
+        pelSetRefreshLoading(false);
+        showToast('Gagal terhubung ke server Pelunasan: ' + err.message, 'error');
+        if (tbody) tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 text-red-500">Gagal terhubung ke server.</td></tr>';
+      })
+      .getPelunasanData(authToken, Boolean(forceRefresh));
+  }
+
+  function pelApplyActivePayload(res, isFromLocalCache) {
+    pelState.isLoaded = true;
+    pelState.waktuPembaruan = res.waktuPembaruan || '-';
+    pelState.todayIso = res.todayIso || pelGetClientTodayIso();
+    pelState.cutoffIso = res.cutoffIso || pelAddDaysIso(pelState.todayIso, -45);
+    pelState.upperIso = res.upperIso || pelAddDaysIso(pelState.todayIso, 45);
+    pelState.activeMinIso = res.activeMinIso || pelState.cutoffIso;
+    pelState.activeMaxIso = res.activeMaxIso || pelState.upperIso;
+    pelState.hasArchiveDrive = Boolean(res.hasArchiveDrive);
+    pelState.availableArchiveMonths = Array.isArray(res.availableArchiveMonths) ? res.availableArchiveMonths : [];
+    pelState.activeItems = Array.isArray(res.items) ? res.items : [];
+
+    if (!pelState.startIso || !pelState.endIso) {
+      pelState.startIso = pelState.activeMinIso < pelState.cutoffIso ? pelState.activeMinIso : pelState.cutoffIso;
+      pelState.endIso = pelState.activeMaxIso > pelState.todayIso ? pelState.activeMaxIso : pelState.todayIso;
+    }
+
+    const waktuEl = document.getElementById('pelWaktuPembaruan');
+    if (waktuEl) {
+      waktuEl.innerText = 'Pembaruan Data: ' + pelState.waktuPembaruan + (isFromLocalCache ? ' (Memori Lokal)' : '');
+    }
+
+    pelUpdateDateRangeDisplay();
+    pelRenderArchiveMonthPills();
+
+    if (pelState.pendingPreselectCustomers) pelApplyPendingPreselect();
+    pelRebuildEntitiesAndRender();
+  }
+
+  function pelApplyPendingPreselect() {
+    const targets = pelState.pendingPreselectCustomers;
+    pelState.pendingPreselectCustomers = null;
+    if (!targets || targets.length === 0) return;
+
+    pelBuildCustomerEntities();
+    pelState.selectedCustomers.clear();
+
+    const targetNoSet = new Set(targets.map(t => String(t.noPelanggan || '').trim().toUpperCase()).filter(Boolean));
+    const targetNameSet = new Set(targets.map(t => String(t.namaPelanggan || '').trim().toUpperCase()).filter(Boolean));
+
+    pelState.customerEntities.forEach(function(ent) {
+      if (targetNoSet.has(ent.noPelanggan.toUpperCase()) || targetNameSet.has(ent.namaPelanggan.toUpperCase())) {
+        pelState.selectedCustomers.add(ent.key);
+      }
+    });
+
+    const searchInput = document.getElementById('pelSearchCustomerInput');
+    if (searchInput) {
+      if (targetNameSet.size === 1) {
+        searchInput.value = Array.from(targetNameSet)[0];
+      } else {
+        searchInput.value = '';
+      }
+      pelState.customerSearch = searchInput.value;
+    }
+  }
+
+  function pelRenderArchiveMonthPills() {
+    const box = document.getElementById('pelArchiveMonthBox');
+    const list = document.getElementById('pelArchiveMonthList');
+    if (!box || !list) return;
+
+    if (!pelState.hasArchiveDrive || pelState.availableArchiveMonths.length === 0) {
+      box.classList.add('hidden');
+      return;
+    }
+
+    box.classList.remove('hidden');
+    const monthsDesc = pelState.availableArchiveMonths.slice().reverse();
+    list.innerHTML = monthsDesc.map(function(ym) {
+      const isLoaded = Boolean(pelState.archiveCacheByMonth[ym]);
+      const cls = isLoaded ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50';
+      return `<button type="button" onclick="pelSelectArchiveMonth('${ym}')" class="px-2 py-1 rounded-md border text-[11px] font-semibold transition ${cls}">${pelFormatYmLabel(ym)}</button>`;
+    }).join('');
+  }
+
+  function pelUpdateCustomMonthYearLabels() {
+    const mLabel = document.getElementById('pelCustomMonthLabel');
+    const yLabel = document.getElementById('pelCustomYearLabel');
+    if (mLabel) mLabel.innerText = PEL_MONTHS_FULL_ID[pelState.calViewMonth] || 'Bulan';
+    if (yLabel) yLabel.innerText = String(pelState.calViewYear || 'Tahun');
+  }
+
+  function pelRenderCustomMonthDropdown() {
+    const list = document.getElementById('pelCustomMonthList');
+    if (!list) return;
+    list.innerHTML = PEL_MONTHS_FULL_ID.map((mName, idx) => {
+      const isAct = (idx === pelState.calViewMonth);
+      return `<button type="button" onclick="pelSelectCustomMonth(${idx}, event)" class="pel-dropdown-item ${isAct ? 'is-active' : ''}">${mName}</button>`;
+    }).join('');
+  }
+
+  function pelRenderCustomYearDropdown() {
+    const list = document.getElementById('pelCustomYearList');
+    if (!list) return;
+    const baseYear = Number((pelState.todayIso || pelGetClientTodayIso()).split('-')[0]) || new Date().getFullYear();
+    const yearList = [];
+    for (let y = Math.min(baseYear - 3, 2024); y <= baseYear + 2; y++) yearList.push(y);
+
+    list.innerHTML = yearList.map(y => {
+      const isAct = (y === pelState.calViewYear);
+      return `<button type="button" onclick="pelSelectCustomYear(${y}, event)" class="pel-dropdown-item ${isAct ? 'is-active' : ''}">${y}</button>`;
+    }).join('');
+  }
+
+  function pelToggleCustomMonthDropdown(event) {
+    if (event) event.stopPropagation();
+    pelCloseCustomYearDropdown();
+    const menu = document.getElementById('pelCustomMonthMenu');
+    const chev = document.getElementById('pelCustomMonthChevron');
+    if (!menu) return;
+    const willOpen = menu.classList.contains('hidden');
+    if (willOpen) {
+      pelRenderCustomMonthDropdown();
+      menu.classList.remove('hidden');
+      if (chev) chev.classList.add('rotate-180');
+    } else {
+      menu.classList.add('hidden');
+      if (chev) chev.classList.remove('rotate-180');
+    }
+  }
+
+  function pelCloseCustomMonthDropdown() {
+    const menu = document.getElementById('pelCustomMonthMenu');
+    const chev = document.getElementById('pelCustomMonthChevron');
+    if (menu) menu.classList.add('hidden');
+    if (chev) chev.classList.remove('rotate-180');
+  }
+
+  function pelToggleCustomYearDropdown(event) {
+    if (event) event.stopPropagation();
+    pelCloseCustomMonthDropdown();
+    const menu = document.getElementById('pelCustomYearMenu');
+    const chev = document.getElementById('pelCustomYearChevron');
+    if (!menu) return;
+    const willOpen = menu.classList.contains('hidden');
+    if (willOpen) {
+      pelRenderCustomYearDropdown();
+      menu.classList.remove('hidden');
+      if (chev) chev.classList.add('rotate-180');
+    } else {
+      menu.classList.add('hidden');
+      if (chev) chev.classList.remove('rotate-180');
+    }
+  }
+
+  function pelCloseCustomYearDropdown() {
+    const menu = document.getElementById('pelCustomYearMenu');
+    const chev = document.getElementById('pelCustomYearChevron');
+    if (menu) menu.classList.add('hidden');
+    if (chev) chev.classList.remove('rotate-180');
+  }
+
+  function pelSelectCustomMonth(idx, event) {
+    if (event) event.stopPropagation();
+    pelState.calViewMonth = idx;
+    pelCloseCustomMonthDropdown();
+    pelUpdateCustomMonthYearLabels();
+    pelRenderCalendarGrid();
+  }
+
+  function pelSelectCustomYear(year, event) {
+    if (event) event.stopPropagation();
+    pelState.calViewYear = year;
+    pelCloseCustomYearDropdown();
+    pelUpdateCustomMonthYearLabels();
+    pelRenderCalendarGrid();
+  }
+
+  function pelToggleDatePicker() {
+    if (pelState.isDatePickerOpen) pelCloseDatePicker();
+    else pelOpenDatePicker();
+  }
+
+  function pelOpenDatePicker() {
+    pelState.isDatePickerOpen = true;
+    pelState.draftStartIso = pelState.startIso || pelState.cutoffIso || pelGetClientTodayIso();
+    pelState.draftEndIso = pelState.endIso || pelState.todayIso || pelGetClientTodayIso();
+
+    const refParts = pelState.draftStartIso.split('-').map(Number);
+    pelState.calViewYear = refParts[0] || new Date().getFullYear();
+    pelState.calViewMonth = (refParts[1] || 1) - 1;
+
+    pelState.activeDateTargetMode = 'start';
+    pelUpdateCustomMonthYearLabels();
+    pelCloseCustomMonthDropdown();
+    pelCloseCustomYearDropdown();
+    pelRenderCalendarGrid();
+    document.getElementById('pelDatePickerPopover').classList.remove('hidden');
+    document.getElementById('pelDateChevron').classList.add('rotate-180');
+  }
+
+  function pelCloseDatePicker() {
+    pelState.isDatePickerOpen = false;
+    pelCloseCustomMonthDropdown();
+    pelCloseCustomYearDropdown();
+    const pop = document.getElementById('pelDatePickerPopover');
+    const chev = document.getElementById('pelDateChevron');
+    if (pop) pop.classList.add('hidden');
+    if (chev) chev.classList.remove('rotate-180');
+  }
+
+  function pelCalendarNav(deltaMonth) {
+    pelCloseCustomMonthDropdown();
+    pelCloseCustomYearDropdown();
+    pelState.calViewMonth += deltaMonth;
+    if (pelState.calViewMonth < 0) { pelState.calViewMonth = 11; pelState.calViewYear--; }
+    else if (pelState.calViewMonth > 11) { pelState.calViewMonth = 0; pelState.calViewYear++; }
+    pelUpdateCustomMonthYearLabels();
+    pelRenderCalendarGrid();
+  }
+
+  function pelSelectTargetMode(targetMode) {
+    pelCloseCustomMonthDropdown();
+    pelCloseCustomYearDropdown();
+    pelState.activeDateTargetMode = targetMode;
+    const targetIso = (targetMode === 'start')
+      ? (pelState.draftStartIso || pelState.startIso || pelGetClientTodayIso())
+      : (pelState.draftEndIso || pelState.endIso || pelGetClientTodayIso());
+    
+    if (targetIso) {
+      const p = targetIso.split('-').map(Number);
+      pelState.calViewYear = p[0] || pelState.calViewYear;
+      pelState.calViewMonth = (p[1] || 1) - 1;
+      pelUpdateCustomMonthYearLabels();
+    }
+    pelRenderCalendarGrid();
+  }
+
+  function pelSetEndToToday() {
+    pelCloseCustomMonthDropdown();
+    pelCloseCustomYearDropdown();
+    const today = pelState.todayIso || pelGetClientTodayIso();
+    pelState.draftEndIso = today;
+    if (pelState.draftStartIso && pelState.draftStartIso > today) {
+      pelState.draftStartIso = today;
+    }
+    pelState.activeDateTargetMode = 'end';
+    const p = today.split('-').map(Number);
+    pelState.calViewYear = p[0];
+    pelState.calViewMonth = p[1] - 1;
+    pelUpdateCustomMonthYearLabels();
+    pelRenderCalendarGrid();
+  }
+
+  function pelRenderCalendarGrid() {
+    const grid = document.getElementById('pelCalDaysGrid');
+    const startChip = document.getElementById('pelDraftStartChip');
+    const endChip = document.getElementById('pelDraftEndChip');
+    const startIndicator = document.getElementById('pelStartActiveIndicator');
+    if (!grid) return;
+
+    const year = pelState.calViewYear;
+    const month = pelState.calViewMonth;
+
+    document.getElementById('pelDraftStartText').innerText = pelState.draftStartIso ? pelFormatIsoIndo(pelState.draftStartIso) : 'Pilih awal';
+    document.getElementById('pelDraftEndText').innerText = pelState.draftEndIso ? pelFormatIsoIndo(pelState.draftEndIso) : 'Pilih akhir';
+
+    if (startChip && endChip) {
+      const isStart = (pelState.activeDateTargetMode === 'start');
+      startChip.className = isStart
+        ? 'p-2 rounded-xl border text-left transition select-none cursor-pointer bg-blue-50/70 border-navy ring-1 ring-navy'
+        : 'p-2 rounded-xl border text-left transition select-none cursor-pointer bg-slate-50 border-slate-200 hover:border-slate-300';
+      endChip.className = !isStart
+        ? 'p-2 rounded-xl border text-left transition select-none cursor-pointer bg-blue-50/70 border-navy ring-1 ring-navy'
+        : 'p-2 rounded-xl border text-left transition select-none cursor-pointer bg-slate-50 border-slate-200 hover:border-slate-300';
+      if (startIndicator) startIndicator.style.display = isStart ? 'inline' : 'none';
+    }
+
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startWeekday = (firstDay.getDay() + 6) % 7;
+
+    const todayIso = pelState.todayIso || pelGetClientTodayIso();
+    const cutoffIso = pelState.cutoffIso || pelAddDaysIso(todayIso, -45);
+    const dStart = pelState.draftStartIso;
+    const dEnd = pelState.draftEndIso || pelState.draftStartIso;
+
+    const cells = [];
+    for (let b = 0; b < startWeekday; b++) cells.push('<span class="pel-cal-day is-outside"></span>');
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const iso = year + '-' + pelPad2(month + 1) + '-' + pelPad2(day);
+      const cls = ['pel-cal-day'];
+      if (iso === todayIso) cls.push('is-today');
+      if (iso < cutoffIso) cls.push('is-archive-zone');
+
+      if (dStart && (iso === dStart || iso === dEnd)) cls.push('is-selected-edge');
+      else if (dStart && dEnd && iso > dStart && iso < dEnd) cls.push('is-in-range');
+
+      cells.push(`<button type="button" onclick="pelHandleCalendarDayClick('${iso}', event)" class="${cls.join(' ')}">${day}</button>`);
+    }
+
+    grid.innerHTML = cells.join('');
+  }
+
+  function pelHandleCalendarDayClick(iso, event) {
+    if (event) event.stopPropagation();
+    pelCloseCustomMonthDropdown();
+    pelCloseCustomYearDropdown();
+
+    if (pelState.activeDateTargetMode === 'start') {
+      pelState.draftStartIso = iso;
+      if (pelState.draftEndIso && pelState.draftEndIso < iso) {
+        pelState.draftEndIso = iso;
+      }
+      pelState.activeDateTargetMode = 'end';
+    } else {
+      pelState.draftEndIso = iso;
+      if (pelState.draftStartIso && pelState.draftStartIso > iso) {
+        pelState.draftStartIso = iso;
+      }
+      pelState.activeDateTargetMode = 'start';
+    }
+    pelRenderCalendarGrid();
+  }
+
+  function pelApplyDatePreset(preset) {
+    const today = pelState.todayIso || pelGetClientTodayIso();
+    if (preset === 'today') { pelState.draftStartIso = today; pelState.draftEndIso = today; }
+    else if (preset === '7d') { pelState.draftStartIso = pelAddDaysIso(today, -6); pelState.draftEndIso = today; }
+    else if (preset === '30d') { pelState.draftStartIso = pelAddDaysIso(today, -29); pelState.draftEndIso = today; }
+    else if (preset === '45d') { pelState.draftStartIso = pelState.cutoffIso || pelAddDaysIso(today, -45); pelState.draftEndIso = today; }
+    else if (preset === 'active_all') {
+      pelState.draftStartIso = pelState.activeMinIso || pelState.cutoffIso || pelAddDaysIso(today, -45);
+      pelState.draftEndIso = pelState.activeMaxIso || pelState.upperIso || pelAddDaysIso(today, 45);
+    }
+    pelCommitDatePicker();
+  }
+
+  function pelSelectArchiveMonth(ym) {
+    const p = ym.split('-').map(Number);
+    const lastDay = new Date(p[0], p[1], 0).getDate();
+    pelState.draftStartIso = ym + '-01';
+    pelState.draftEndIso = ym + '-' + pelPad2(lastDay);
+    pelCommitDatePicker();
+  }
+
+  function pelCommitDatePicker() {
+    if (!pelState.draftStartIso) { showToast('Silakan pilih tanggal terlebih dahulu.', 'warning'); return; }
+    pelState.startIso = pelState.draftStartIso;
+    pelState.endIso = pelState.draftEndIso || pelState.draftStartIso;
+    pelCloseDatePicker();
+    pelUpdateDateRangeDisplay();
+    pelEnsureArchiveDataForRange();
+  }
+
+  function pelUpdateDateRangeDisplay() {
+    const el = document.getElementById('pelDateRangeDisplay');
+    const badge = document.getElementById('pelSourceBadge');
+    const badgeTxt = document.getElementById('pelSourceBadgeText');
+
+    if (el) {
+      el.innerText = pelState.startIso && pelState.endIso
+        ? (pelState.startIso === pelState.endIso ? pelFormatIsoIndo(pelState.startIso) : pelFormatIsoIndo(pelState.startIso) + '  —  ' + pelFormatIsoIndo(pelState.endIso))
+        : 'Pilih Rentang Tanggal';
+    }
+
+    const usesArchive = Boolean(pelState.startIso && pelState.cutoffIso && pelState.startIso < pelState.cutoffIso);
+    if (badge && badgeTxt) {
+      badge.className = usesArchive
+        ? 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200'
+        : 'inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200';
+      badge.querySelector('span.rounded-full').className = usesArchive ? 'w-1.5 h-1.5 rounded-full bg-amber-500' : 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+      badgeTxt.innerText = usesArchive ? 'Aktif + Arsip Drive JSON' : 'Data Aktif (-45/+45 hr)';
+    }
+  }
+
+  function pelEnsureArchiveDataForRange() {
+    const cutoff = pelState.cutoffIso || pelAddDaysIso(pelGetClientTodayIso(), -45);
+    if (!pelState.startIso || pelState.startIso >= cutoff) {
+      pelRebuildEntitiesAndRender();
+      return;
+    }
+
+    const archiveEnd = pelState.endIso < cutoff ? pelState.endIso : cutoff;
+    const monthsNeeded = pelListMonthsBetween(pelState.startIso, archiveEnd);
+    const missing = monthsNeeded.filter(ym => !pelState.archiveCacheByMonth[ym]);
+
+    if (missing.length === 0) {
+      pelRebuildEntitiesAndRender();
+      return;
+    }
+
+    if (!pelState.hasArchiveDrive) {
+      showToast('ARSIP_DRIVE_ID belum dikonfigurasi di conf. Menampilkan data sheet saja.', 'warning', 4000);
+      pelRebuildEntitiesAndRender();
+      return;
+    }
+
+    const pill = document.getElementById('pelArchiveLoadingPill');
+    if (pill) pill.classList.remove('hidden');
+    pelState.isLoadingArchive = true;
+
+    const reqStart = missing[0] + '-01';
+    const lastYm = missing[missing.length - 1];
+    const lp = lastYm.split('-').map(Number);
+    const reqEnd = lastYm + '-' + pelPad2(new Date(lp[0], lp[1], 0).getDate());
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        pelState.isLoadingArchive = false;
+        if (pill) pill.classList.add('hidden');
+
+        if (!res || res.success === false) {
+          if (res && res.authExpired && typeof handleAuthExpired === 'function') {
+            handleAuthExpired(res.message);
+            return;
+          }
+          showToast((res && res.message) || 'Gagal memuat arsip.', 'error');
+          pelRebuildEntitiesAndRender();
+          return;
+        }
+
+        missing.forEach(ym => { if (!pelState.archiveCacheByMonth[ym]) pelState.archiveCacheByMonth[ym] = []; });
+        (res.items || []).forEach(item => {
+          const ym = item.tglCekIso ? item.tglCekIso.substring(0, 7) : '';
+          if (ym) {
+            if (!pelState.archiveCacheByMonth[ym]) pelState.archiveCacheByMonth[ym] = [];
+            pelState.archiveCacheByMonth[ym].push(item);
+          }
+        });
+
+        pelRenderArchiveMonthPills();
+        if (res.loadedMonths && res.loadedMonths.length > 0) {
+          showToast('Arsip Drive dimuat: ' + res.loadedMonths.map(pelFormatYmLabel).join(', '), 'success');
+        }
+        pelRebuildEntitiesAndRender();
+      })
+      .withFailureHandler(function(err) {
+        pelState.isLoadingArchive = false;
+        if (pill) pill.classList.add('hidden');
+        showToast('Gagal memuat arsip: ' + err.message, 'error');
+        pelRebuildEntitiesAndRender();
+      })
+      .getPelunasanArchiveRange(authToken, reqStart, reqEnd, false);
+  }
+
+  document.addEventListener('click', function(ev) {
+    const path = ev.composedPath ? ev.composedPath() : [];
+
+    const mContainer = document.getElementById('pelCustomMonthContainer');
+    if (mContainer && !path.includes(mContainer)) {
+      pelCloseCustomMonthDropdown();
+    }
+    const yContainer = document.getElementById('pelCustomYearContainer');
+    if (yContainer && !path.includes(yContainer)) {
+      pelCloseCustomYearDropdown();
+    }
+
+    if (pelState.isDatePickerOpen) {
+      const wrapper = document.getElementById('pelDatePickerWrapper');
+      if (wrapper && !path.includes(wrapper)) pelCloseDatePicker();
+    }
+
+    if (pelState.isMainColBoxOpen) {
+      const colWrapper = document.getElementById('pelMainColWrapper');
+      if (colWrapper && !path.includes(colWrapper)) {
+        pelToggleMainTableColumnBox();
+      }
+    }
+  });
+
+  function pelGetMergedAllLoadedPayments() {
+    const dedupMap = new Map();
+    const makeKey = it => [it.noPelanggan, it.noFaktur, it.noForm, it.tglCekIso, it.nilaiTerima, it.diskon].join('|');
+    Object.keys(pelState.archiveCacheByMonth).forEach(ym => {
+      (pelState.archiveCacheByMonth[ym] || []).forEach(it => dedupMap.set(makeKey(it), it));
+    });
+    (pelState.activeItems || []).forEach(it => dedupMap.set(makeKey(it), it));
+    return Array.from(dedupMap.values());
+  }
+
+  function pelGetPaymentsInSelectedDateRange(allMerged) {
+    const s = pelState.startIso, e = pelState.endIso;
+    if (!s || !e) return allMerged;
+    return allMerged.filter(it => !it.tglCekIso || (it.tglCekIso >= s && it.tglCekIso <= e));
+  }
+
+  function pelBuildCustomerEntities() {
+    const allMerged = pelGetMergedAllLoadedPayments();
+    const inRange = pelGetPaymentsInSelectedDateRange(allMerged);
+    const map = new Map();
+
+    inRange.forEach(it => {
+      const key = it.noPelanggan + ' | ' + it.namaPelanggan;
+      if (!map.has(key)) {
+        map.set(key, {
+          key: key,
+          noPelanggan: it.noPelanggan,
+          namaPelanggan: it.namaPelanggan,
+          label: key,
+          searchKey: (it.noPelanggan + ' ' + it.namaPelanggan + ' ' + (it.namaKontak || '')).toLowerCase(),
+          hasPayment: true,
+          hasUnpaid: false
+        });
+      }
+    });
+
+    if (pelState.includeUnpaid && Array.isArray(rawARData)) {
+      rawARData.forEach(ar => {
+        const key = ar.noPelanggan + ' | ' + ar.namaPelanggan;
+        if (!map.has(key)) {
+          map.set(key, {
+            key: key,
+            noPelanggan: ar.noPelanggan,
+            namaPelanggan: ar.namaPelanggan,
+            label: key,
+            searchKey: (ar.noPelanggan + ' ' + ar.namaPelanggan + ' ' + (ar.namaKontak || '')).toLowerCase(),
+            hasPayment: false,
+            hasUnpaid: true
+          });
+        } else {
+          map.get(key).hasUnpaid = true;
+        }
+      });
+    }
+
+    pelState.customerEntities = Array.from(map.values()).sort((a, b) => a.namaPelanggan.toLowerCase().localeCompare(b.namaPelanggan.toLowerCase()));
+  }
+
+  function pelRenderCustomerDropdown() {
+    const dropdown = document.getElementById('pelCustomerDropdown');
+    if (!dropdown) return;
+
+    if (pelState.customerEntities.length === 0) {
+      dropdown.innerHTML = '<div class="text-xs text-gray-400 p-3 text-center">Tidak ada pelanggan pada rentang tanggal ini.</div>';
+      pelUpdateCustomerCount();
+      return;
+    }
+
+    const q = (pelState.customerSearch || '').trim().toLowerCase();
+    const frag = document.createDocumentFragment();
+    let visibleCount = 0;
+
+    pelState.customerEntities.forEach((ent, idx) => {
+      const isVisible = !q || ent.searchKey.includes(q);
+      if (isVisible) visibleCount++;
+
+      const div = document.createElement('div');
+      div.className = 'flex items-center justify-between gap-2 p-1.5 hover:bg-gray-100 rounded text-xs border-b border-gray-100 last:border-none min-w-max';
+      div.style.display = isVisible ? 'flex' : 'none';
+
+      const left = document.createElement('div');
+      left.className = 'flex items-center space-x-2';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.id = 'pel_ent_' + idx;
+      cb.checked = pelState.selectedCustomers.has(ent.key);
+      cb.className = 'rounded text-navy focus:ring-navy flex-shrink-0 cursor-pointer';
+      cb.onchange = function() {
+        if (this.checked) pelState.selectedCustomers.add(ent.key);
+        else pelState.selectedCustomers.delete(ent.key);
+        pelUpdateCustomerCount();
+        pelRenderTable();
+      };
+
+      const lbl = document.createElement('label');
+      lbl.htmlFor = 'pel_ent_' + idx;
+      lbl.className = 'cursor-pointer font-medium text-gray-700 whitespace-nowrap select-none';
+      lbl.textContent = ent.label;
+
+      left.appendChild(cb);
+      left.appendChild(lbl);
+      div.appendChild(left);
+
+      if (!ent.hasPayment && ent.hasUnpaid) {
+        const tag = document.createElement('span');
+        tag.className = 'text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 whitespace-nowrap';
+        tag.textContent = 'Belum Lunas';
+        div.appendChild(tag);
+      }
+      frag.appendChild(div);
+    });
+
+    dropdown.innerHTML = '';
+    if (visibleCount === 0) dropdown.innerHTML = '<div class="text-xs text-gray-400 p-3 text-center">Pelanggan tidak cocok dengan kata kunci.</div>';
+    else dropdown.appendChild(frag);
+
+    pelUpdateCustomerCount();
+  }
+
+  function pelFilterCustomerDropdown() {
+    const input = document.getElementById('pelSearchCustomerInput');
+    pelState.customerSearch = input ? input.value : '';
+    pelRenderCustomerDropdown();
+  }
+
+  function pelSelectAllCustomers(status) {
+    const q = (pelState.customerSearch || '').trim().toLowerCase();
+    if (status) {
+      pelState.customerEntities.forEach(ent => {
+        if (!q || ent.searchKey.includes(q)) pelState.selectedCustomers.add(ent.key);
+      });
+    } else {
+      pelState.selectedCustomers.clear();
+    }
+    pelRenderCustomerDropdown();
+    pelRenderTable();
+  }
+
+  function pelUpdateCustomerCount() {
+    const el = document.getElementById('pelSelectedCustomerCount');
+    if (!el) return;
+    const valid = pelState.customerEntities.filter(e => pelState.selectedCustomers.has(e.key)).length;
+    el.innerText = `${valid} dari ${pelState.customerEntities.length} pelanggan terpilih`;
+  }
+
+  function pelHandleIncludeUnpaidChange(checked) {
+    pelState.includeUnpaid = Boolean(checked);
+    pelRebuildEntitiesAndRender();
+  }
+
+  function pelHandleInvoiceFilterInput() {
+    const input = document.getElementById('pelInvoiceSearchInput');
+    const clearBtn = document.getElementById('pelClearInvoiceBtn');
+    const val = input ? input.value.trim() : '';
+    if (clearBtn) clearBtn.classList.toggle('hidden', val === '');
+
+    if (pelInvoiceDebounceTimer) clearTimeout(pelInvoiceDebounceTimer);
+    pelInvoiceDebounceTimer = setTimeout(function() {
+      pelState.invoiceSearch = val.toLowerCase();
+      pelRenderTable();
+    }, 180);
+  }
+
+  function pelClearInvoiceFilter() {
+    const input = document.getElementById('pelInvoiceSearchInput');
+    const clearBtn = document.getElementById('pelClearInvoiceBtn');
+    if (input) input.value = '';
+    if (clearBtn) clearBtn.classList.add('hidden');
+    pelState.invoiceSearch = '';
+    pelRenderTable();
+  }
+
+  function pelRebuildEntitiesAndRender() {
+    pelBuildCustomerEntities();
+    pelRenderCustomerDropdown();
+    pelRenderTable();
+  }
+
+  function pelBuildGroupsAndCombinedMap() {
+    const allMerged = pelGetMergedAllLoadedPayments();
+    const inRange = pelGetPaymentsInSelectedDateRange(allMerged);
+
+    const arMap = {};
+    if (Array.isArray(rawARData)) {
+      rawARData.forEach(ar => { arMap[ar.noPelanggan + '||' + ar.noFaktur] = ar; });
+    }
+
+    const allPaidByFaktur = {};
+    allMerged.forEach(it => {
+      const k = it.noPelanggan + '||' + it.noFaktur;
+      if (!allPaidByFaktur[k]) allPaidByFaktur[k] = { totalDiterima: 0, count: 0 };
+      allPaidByFaktur[k].totalDiterima += (Number(it.totalDiterima) || 0);
+      allPaidByFaktur[k].count++;
+    });
+
+    const combinedMap = {};
+    allMerged.forEach(it => {
+      if (!it.tglCekIso) return;
+      const ck = it.noPelanggan + '||' + it.tglCekIso;
+      if (!combinedMap[ck]) {
+        combinedMap[ck] = {
+          key: ck,
+          noPelanggan: it.noPelanggan,
+          namaPelanggan: it.namaPelanggan,
+          tglCek: it.tglCek,
+          tglCekIso: it.tglCekIso,
+          totalNilaiTerima: 0,
+          totalDiskon: 0,
+          fakturSet: new Set(),
+          formSet: new Set(),
+          items: []
+        };
+      }
+      const b = combinedMap[ck];
+      b.totalNilaiTerima += (Number(it.nilaiTerima) || 0);
+      b.totalDiskon += (Number(it.diskon) || 0);
+      if (it.noFaktur) b.fakturSet.add(it.noFaktur);
+      if (it.noForm) b.formSet.add(it.noForm);
+      b.items.push(it);
+    });
+    pelState.combinedPaymentMap = combinedMap;
+
+    const invQ = pelState.invoiceSearch;
+    const hasSelected = pelState.selectedCustomers.size > 0;
+    if (!hasSelected && invQ.length < 2) return [];
+
+    const groupMap = new Map();
+
+    inRange.forEach(it => {
+      const entKey = it.noPelanggan + ' | ' + it.namaPelanggan;
+      if (hasSelected && !pelState.selectedCustomers.has(entKey)) return;
+      if (invQ) {
+        const hay = (it.noFaktur + ' ' + it.noForm + ' ' + it.noCek + ' ' + it.namaBank + ' ' + it.noPelanggan + ' ' + it.namaPelanggan).toLowerCase();
+        if (!hay.includes(invQ)) return;
+      }
+
+      const gKey = it.noPelanggan + '||' + it.noFaktur;
+      if (!groupMap.has(gKey)) {
+        groupMap.set(gKey, {
+          key: gKey,
+          noPelanggan: it.noPelanggan,
+          namaPelanggan: it.namaPelanggan,
+          noFaktur: it.noFaktur,
+          tglFaktur: it.tglFaktur,
+          term: it.term,
+          nilaiFaktur: Number(it.nilaiFaktur) || 0,
+          namaPenjual: it.namaPenjual,
+          rows: [],
+          isUnpaidOnly: false,
+          arRef: arMap[gKey] || null
+        });
+      }
+      const grp = groupMap.get(gKey);
+      if (Number(it.nilaiFaktur) > grp.nilaiFaktur) grp.nilaiFaktur = Number(it.nilaiFaktur);
+      grp.rows.push(it);
+    });
+
+    if (pelState.includeUnpaid && Array.isArray(rawARData)) {
+      rawARData.forEach(ar => {
+        const entKey = ar.noPelanggan + ' | ' + ar.namaPelanggan;
+        if (hasSelected && !pelState.selectedCustomers.has(entKey)) return;
+        if (invQ) {
+          const hay = (ar.noFaktur + ' ' + ar.noPelanggan + ' ' + ar.namaPelanggan + ' ' + ar.namaPenjual).toLowerCase();
+          if (!hay.includes(invQ)) return;
+        }
+
+        const gKey = ar.noPelanggan + '||' + ar.noFaktur;
+        if (!groupMap.has(gKey)) {
+          groupMap.set(gKey, {
+            key: gKey,
+            noPelanggan: ar.noPelanggan,
+            namaPelanggan: ar.namaPelanggan,
+            noFaktur: ar.noFaktur,
+            tglFaktur: ar.tglFaktur,
+            term: '-',
+            nilaiFaktur: Number(ar.nilaiFaktur) || 0,
+            namaPenjual: ar.namaPenjual,
+            rows: [{
+              noPelanggan: ar.noPelanggan,
+              namaPelanggan: ar.namaPelanggan,
+              noFaktur: ar.noFaktur,
+              tglFaktur: ar.tglFaktur,
+              term: '-',
+              nilaiFaktur: Number(ar.nilaiFaktur) || 0,
+              tglCek: 'Belum Lunas',
+              tglCekIso: '',
+              nilaiTerima: 0,
+              totalDiterima: 0,
+              diskon: 0,
+              namaBank: '-',
+              noCek: '-',
+              namaPenjual: ar.namaPenjual,
+              noForm: 'JT: ' + (ar.jatuhTempo || '-'),
+              isUnpaidPlaceholder: true
+            }],
+            isUnpaidOnly: true,
+            arRef: ar
+          });
+        }
+      });
+    }
+
+    const groups = Array.from(groupMap.values());
+    groups.forEach(grp => {
+      let sumBayar = 0, sumDiskon = 0, sumTotalDiterimaRange = 0;
+      const combinedRefs = [], seenCk = {};
+
+      grp.rows.forEach(r => {
+        sumBayar += (Number(r.nilaiTerima) || 0);
+        sumDiskon += (Number(r.diskon) || 0);
+        sumTotalDiterimaRange += (Number(r.totalDiterima) || 0);
+
+        if (r.tglCekIso) {
+          const ck = r.noPelanggan + '||' + r.tglCekIso;
+          const cb = combinedMap[ck];
+          if (cb && cb.items.length > 1 && !seenCk[ck]) {
+            seenCk[ck] = true;
+            combinedRefs.push(cb);
+          }
+        }
+      });
+
+      grp.sumBayar = sumBayar;
+      grp.sumDiskon = sumDiskon;
+      grp.sumTotalDiterimaRange = sumTotalDiterimaRange;
+      grp.combinedRefs = combinedRefs;
+
+      const hist = allPaidByFaktur[grp.key];
+      grp.hasOutsideInstallment = Boolean(hist && hist.count > grp.rows.length && !grp.isUnpaidOnly);
+
+      if (grp.arRef && typeof grp.arRef.sisaPiutang === 'number') grp.sisa = grp.arRef.sisaPiutang;
+      else if (grp.isUnpaidOnly) grp.sisa = grp.nilaiFaktur;
+      else {
+        const paid = hist ? hist.totalDiterima : sumTotalDiterimaRange;
+        const diff = grp.nilaiFaktur - paid;
+        grp.sisa = Math.abs(diff) < 0.01 ? 0 : Math.max(0, diff);
+      }
+
+      grp.status = grp.isUnpaidOnly ? 'BELUM LUNAS' : (grp.sisa <= 0.01 ? 'LUNAS' : 'CICILAN');
+    });
+
+    return groups.sort((a, b) => a.namaPelanggan.toLowerCase().localeCompare(b.namaPelanggan.toLowerCase()) || a.noFaktur.localeCompare(b.noFaktur, undefined, { numeric: true }));
+  }
+
+  function pelRenderTable() {
+    const tbody = document.getElementById('pelTableBody');
+    const metaInfo = document.getElementById('pelTableMetaInfo');
+    const combinedBanner = document.getElementById('pelCombinedSummaryBanner');
+    const combinedText = document.getElementById('pelCombinedSummaryText');
+    if (!tbody) return;
+
+    const groups = pelBuildGroupsAndCombinedMap();
+    pelState.currentGroups = groups;
+
+    const validKeys = new Set(groups.map(g => g.key));
+    pelState.selectedGroupKeys.forEach(k => { if (!validKeys.has(k)) pelState.selectedGroupKeys.delete(k); });
+
+    if (groups.length === 0) {
+      if (combinedBanner) combinedBanner.classList.add('hidden');
+      tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 text-gray-400">Silakan pilih pelanggan di atas atau ketik No. Faktur minimal 2 karakter.</td></tr>';
+      if (metaInfo) metaInfo.innerText = '0 faktur ditampilkan.';
+      pelUpdateBottomSummary();
+      return;
+    }
+
+    const uniqueCombined = new Map();
+    groups.forEach(g => { g.combinedRefs.forEach(cb => uniqueCombined.set(cb.key, cb)); });
+    if (combinedBanner && combinedText) {
+      if (uniqueCombined.size > 0) {
+        combinedBanner.classList.remove('hidden');
+        combinedText.innerText = ` Ditemukan ${uniqueCombined.size} tanggal bayar (Tgl Cek) dengan pembayaran gabungan beberapa faktur sekaligus.`;
+      } else {
+        combinedBanner.classList.add('hidden');
+      }
+    }
+
+    const isTruncated = !pelState.showAllGroups && groups.length > PEL_RENDER_GROUP_LIMIT;
+    const renderLimit = isTruncated ? PEL_RENDER_GROUP_LIMIT : groups.length;
+
+    let totalRowsCount = 0;
+    const htmlParts = [];
+
+    for (let gIdx = 0; gIdx < renderLimit; gIdx++) {
+      const grp = groups[gIdx];
+      const isChecked = pelState.selectedGroupKeys.has(grp.key);
+      totalRowsCount += grp.rows.length;
+
+      grp.rows.forEach((r, rIdx) => {
+        const isFirst = rIdx === 0;
+        const rowCls = r.isUnpaidPlaceholder ? 'pel-unpaid-row cursor-pointer transition' : (isChecked ? 'bg-blue-50/75 cursor-pointer transition' : 'hover:bg-slate-50 cursor-pointer transition');
+        const ck = r.tglCekIso ? (r.noPelanggan + '||' + r.tglCekIso) : '';
+        const cbInfo = ck ? pelState.combinedPaymentMap[ck] : null;
+        const isCombined = Boolean(cbInfo && cbInfo.items.length > 1);
+
+        const tglBayarHtml = r.isUnpaidPlaceholder
+          ? '<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">BELUM LUNAS</span>'
+          : `<div class="whitespace-nowrap font-medium text-slate-800">${escapeHtml(r.tglCek || '-')}</div>` +
+            (isCombined ? `<button type="button" onclick="event.stopPropagation(); pelToggleCombinedDetail('${escapeHtml(ck)}')" class="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-[9.5px] font-bold whitespace-nowrap">Gabungan (${cbInfo.fakturSet.size} fkt)</button>` : '');
+
+        htmlParts.push(`
+          <tr class="${rowCls}" onclick="pelHandleGroupRowClick(event, '${escapeHtml(grp.key)}')">
+            <td class="p-2 text-center align-top">
+              ${isFirst ? `<input type="checkbox" class="pel-group-cb cursor-pointer rounded" data-group-key="${escapeHtml(grp.key)}" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation()" onchange="pelToggleGroupSelection('${escapeHtml(grp.key)}', this.checked)">` : ''}
+            </td>
+            <td class="p-2 text-center whitespace-nowrap font-medium text-slate-700" data-col="noPelanggan">${escapeHtml(r.noPelanggan)}</td>
+            <td class="p-2 text-left whitespace-nowrap font-semibold text-slate-800" data-col="namaPelanggan">${escapeHtml(r.namaPelanggan)}</td>
+            <td class="p-2 text-center whitespace-nowrap font-bold text-navy" data-col="noFaktur">${escapeHtml(r.noFaktur)}</td>
+            <td class="p-2 text-center whitespace-nowrap" data-col="tglFaktur">${escapeHtml(r.tglFaktur)}</td>
+            <td class="p-2 text-center whitespace-nowrap" data-col="term">${escapeHtml(r.term)}</td>
+            <td class="p-2 pel-num whitespace-nowrap font-medium text-slate-800" data-col="nilaiFaktur">${pelFormatNum(r.nilaiFaktur)}</td>
+            <td class="p-2 text-center align-top" data-col="tglBayar">${tglBayarHtml}</td>
+            <td class="p-2 pel-num whitespace-nowrap font-semibold text-emerald-800" data-col="pembayaran">${r.isUnpaidPlaceholder ? '0' : pelFormatNum(r.nilaiTerima)}</td>
+            <td class="p-2 pel-num whitespace-nowrap ${Number(r.diskon) !== 0 ? 'text-red-600 font-semibold' : 'text-gray-600'}" data-col="diskon">${pelFormatNum(r.diskon)}</td>
+            <td class="p-2 text-left whitespace-nowrap text-slate-600" data-col="namaBank">${escapeHtml(r.namaBank || '-')}</td>
+            <td class="p-2 text-center whitespace-nowrap text-slate-600" data-col="noCek">${escapeHtml(r.noCek || '-')}</td>
+            <td class="p-2 text-center whitespace-nowrap text-slate-600" data-col="namaPenjual">${escapeHtml(r.namaPenjual || '-')}</td>
+            <td class="p-2 text-center whitespace-nowrap text-slate-600" data-col="noForm">${escapeHtml(r.noForm || '-')}</td>
+          </tr>
+        `);
+
+        if (isCombined && pelState.expandedCombinedKeys.has(ck)) {
+          const detailPills = cbInfo.items.map(ci => `
+            <span class="inline-flex items-center gap-1.5 bg-white border border-indigo-200 rounded-md px-2 py-0.5 text-[10px]">
+              <strong class="text-navy">${escapeHtml(ci.noFaktur)}</strong>
+              <span class="text-slate-400">(${escapeHtml(ci.noForm || '-')})</span>
+              <span class="font-bold text-emerald-700 pel-num">Rp ${pelFormatNum(ci.nilaiTerima)}</span>
+            </span>
+          `).join('');
+
+          htmlParts.push(`
+            <tr class="pel-combined-row bg-indigo-50/75">
+              <td colspan="14" class="px-3 py-2 text-left">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <div class="text-[11px] text-indigo-950 font-bold">Detail Pembayaran Utuh Tgl ${escapeHtml(cbInfo.tglCek)}:</div>
+                  <div class="text-[11px] font-bold text-indigo-950 bg-indigo-100 px-2 py-0.5 rounded-md pel-num">Total Bayar Utuh: Rp ${pelFormatNum(cbInfo.totalNilaiTerima)}</div>
+                </div>
+                <div class="flex flex-wrap gap-1.5">${detailPills}</div>
+              </td>
+            </tr>
+          `);
+        }
+      });
+
+      const statusBadge = grp.status === 'LUNAS'
+        ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">LUNAS</span>'
+        : (grp.status === 'CICILAN' ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-blue-100 text-blue-800 border border-blue-200">CICILAN</span>' : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-bold bg-amber-100 text-amber-900 border border-amber-300">BELUM LUNAS</span>');
+
+      htmlParts.push(`
+        <tr class="pel-group-subtotal">
+          <td class="p-1.5 text-center"></td>
+          <td class="p-1.5 text-left whitespace-nowrap pel-subtotal-label" colspan="7">
+            <span>Total dari ${escapeHtml(grp.noFaktur)}</span>
+            <span class="ml-2">${statusBadge}</span>
+          </td>
+          <td class="p-1.5 pel-num whitespace-nowrap" data-col="pembayaran">${pelFormatNum(grp.sumBayar)}</td>
+          <td class="p-1.5 pel-num whitespace-nowrap ${grp.sumDiskon !== 0 ? 'text-red-600' : 'text-navy'}" data-col="diskon">${pelFormatNum(grp.sumDiskon)}</td>
+          <td class="p-1.5 pel-subtotal-tail" colspan="4"></td>
+        </tr>
+        <tr class="pel-group-meta">
+          <td class="p-1"></td>
+          <td class="p-1 pr-2 text-right text-[10px] text-slate-500 uppercase pel-meta-label" colspan="7">Nilai Faktur</td>
+          <td class="p-1 pel-num whitespace-nowrap text-navy" data-col="pembayaran">${pelFormatNum(grp.nilaiFaktur)}</td>
+          <td class="p-1 pel-meta-tail" colspan="5"></td>
+        </tr>
+        <tr class="pel-group-meta">
+          <td class="p-1"></td>
+          <td class="p-1 pr-2 text-right text-[10px] text-slate-500 uppercase pel-meta-label" colspan="7">Sisa</td>
+          <td class="p-1 pel-num whitespace-nowrap ${grp.sisa > 0.01 ? 'text-red-600 font-bold' : 'text-emerald-700 font-bold'}" data-col="pembayaran">${pelFormatNum(grp.sisa)}</td>
+          <td class="p-1 pel-meta-tail" colspan="5"></td>
+        </tr>
+      `);
+
+      if (gIdx < renderLimit - 1) htmlParts.push('<tr class="pel-group-spacer"><td colspan="14"></td></tr>');
+    }
+
+    if (isTruncated) {
+      htmlParts.push(`<tr class="bg-blue-50/70"><td colspan="14" class="p-3 text-center"><button type="button" onclick="pelShowAllGroups()" class="px-4 py-1.5 bg-navy hover:bg-blue-950 text-white text-xs font-bold rounded-lg shadow-sm transition">Tampilkan Semua (${groups.length} faktur)</button></td></tr>`);
+    }
+
+    tbody.innerHTML = htmlParts.join('');
+    if (metaInfo) metaInfo.innerText = isTruncated ? `Menampilkan ${renderLimit} dari ${groups.length} faktur.` : `Menampilkan ${groups.length} faktur (${totalRowsCount} baris).`;
+
+    pelApplyMainColumnVisibilityToTable();
+    pelUpdateBottomSummary();
+  }
+
+  function pelShowAllGroups() {
+    pelState.showAllGroups = true;
+    pelRenderTable();
+  }
+
+  function pelToggleCombinedDetail(ck) {
+    if (pelState.expandedCombinedKeys.has(ck)) pelState.expandedCombinedKeys.delete(ck);
+    else pelState.expandedCombinedKeys.add(ck);
+    pelRenderTable();
+  }
+
+  function pelHandleGroupRowClick(event, groupKey) {
+    if (event.target && (event.target.type === 'checkbox' || event.target.closest('button'))) return;
+    if (window.getSelection && window.getSelection().toString().length > 0) return;
+    pelToggleGroupSelection(groupKey, !pelState.selectedGroupKeys.has(groupKey));
+  }
+
+  function pelToggleGroupSelection(groupKey, isChecked) {
+    if (isChecked) pelState.selectedGroupKeys.add(groupKey);
+    else pelState.selectedGroupKeys.delete(groupKey);
+    pelRenderTable();
+  }
+
+  function pelToggleSelectAllGroups(forcedState) {
+    const all = pelState.currentGroups.length > 0 && pelState.selectedGroupKeys.size === pelState.currentGroups.length;
+    const next = forcedState !== undefined ? Boolean(forcedState) : !all;
+    pelState.selectedGroupKeys.clear();
+    if (next) pelState.currentGroups.forEach(g => pelState.selectedGroupKeys.add(g.key));
+    pelRenderTable();
+  }
+
+  function pelUpdateBottomSummary() {
+    const headerCb = document.getElementById('pelHeaderCheckbox');
+    if (headerCb) {
+      headerCb.checked = pelState.currentGroups.length > 0 && pelState.selectedGroupKeys.size === pelState.currentGroups.length;
+    }
+
+    let sumNilai = 0, sumBayar = 0, sumDiskon = 0, sumSisa = 0;
+    pelState.currentGroups.forEach(g => {
+      if (!pelState.selectedGroupKeys.has(g.key)) return;
+      sumNilai += g.nilaiFaktur;
+      sumBayar += g.sumBayar;
+      sumDiskon += g.sumDiskon;
+      sumSisa += g.sisa;
+    });
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.innerText = 'Rp ' + pelFormatNum(val); };
+    setTxt('pelSumNilaiFaktur', sumNilai);
+    setTxt('pelSumPembayaran', sumBayar);
+    setTxt('pelSumDiskon', sumDiskon);
+    setTxt('pelSumSisa', sumSisa);
+  }
+
+  function pelSchedulePreviewShareWarmup() {
+    if (typeof isMobileShareSupported !== 'function' || !isMobileShareSupported()) return;
+    if (pelState.previewShareWarmupTimer) clearTimeout(pelState.previewShareWarmupTimer);
+    pelState.previewShareWarmupTimer = setTimeout(function() {
+      const modal = document.getElementById('pelPreviewModal');
+      if (modal && !modal.classList.contains('hidden') && !pelState.cachedShareFile && pelState.previewGroups.length > 0) {
+        pelGeneratePreviewCanvas().then(canvasToBlob).then(function(blob) {
+          pelState.cachedShareFile = new File([blob], pelGenerateFileName(), { type: 'image/png' });
+        }).catch(function() {});
+      }
+    }, 320);
+  }
+
+  function pelInvalidateShareCache() {
+    pelState.cachedShareFile = null;
+    const txt = document.getElementById('btnPelShareText');
+    if (txt) txt.innerText = 'Bagikan Langsung';
+    pelSchedulePreviewShareWarmup();
+  }
+
+  function pelToggleGreeting(isEnabled) {
+    pelState.isGreetingEnabled = Boolean(isEnabled);
+    localStorage.setItem('ptm_pel_greeting_enabled', String(pelState.isGreetingEnabled));
+    document.getElementById('pelToggleGreetingCb').checked = pelState.isGreetingEnabled;
+    document.getElementById('pelPreviewGreetingBox').classList.toggle('hidden', !pelState.isGreetingEnabled);
+    pelInvalidateShareCache();
+  }
+
+  function pelToggleClosing(isEnabled) {
+    pelState.isClosingEnabled = Boolean(isEnabled);
+    localStorage.setItem('ptm_pel_closing_enabled', String(pelState.isClosingEnabled));
+    document.getElementById('pelToggleClosingCb').checked = pelState.isClosingEnabled;
+    document.getElementById('pelPreviewClosingBox').classList.toggle('hidden', !pelState.isClosingEnabled);
+    pelInvalidateShareCache();
+  }
+
+  function pelTogglePreviewColumnBox(forceState) {
+    pelState.isPreviewColBoxOpen = forceState !== undefined ? forceState : !pelState.isPreviewColBoxOpen;
+    const cont = document.getElementById('pelColumnToggleContainer');
+    const svg = document.getElementById('pelPrevColToggleSvg');
+    if (cont) {
+      cont.classList.toggle('hidden', !pelState.isPreviewColBoxOpen);
+      cont.classList.toggle('flex', pelState.isPreviewColBoxOpen);
+    }
+    if (svg) svg.classList.toggle('rotate-90', pelState.isPreviewColBoxOpen);
+  }
+
+  function pelRenderPreviewColumnCheckboxes() {
+    const cont = document.getElementById('pelColumnToggleContainer');
+    const badge = document.getElementById('pelPrevColCountBadge');
+    if (!cont) return;
+
+    let activeCount = 0;
+    cont.innerHTML = pelPreviewColumns.map((col, idx) => {
+      const checked = pelState.previewColVis[idx];
+      if (checked) activeCount++;
+      return `
+        <label class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition select-none ${checked ? 'bg-blue-50 border-blue-300 text-blue-900' : 'bg-gray-100 border-gray-300 text-gray-500'}">
+          <input type="checkbox" ${checked ? 'checked' : ''} onchange="pelTogglePreviewColumn(${idx}, this.checked)" class="rounded text-blue-600 focus:ring-blue-500 h-3.5 w-3.5">
+          <span>${col.label}</span>
+        </label>
+      `;
+    }).join('');
+
+    if (badge) badge.innerText = activeCount + '/' + pelPreviewColumns.length + ' tampil';
+  }
+
+  function pelTogglePreviewColumn(idx, visible) {
+    pelState.previewColVis[idx] = Boolean(visible);
+    pelInvalidateShareCache();
+    pelRenderPreviewColumnCheckboxes();
+    pelRenderPreviewTableBody();
+  }
+
+  function pelToggleAllPreviewColumns(status) {
+    pelState.previewColVis = pelPreviewColumns.map(() => Boolean(status));
+    pelInvalidateShareCache();
+    pelRenderPreviewColumnCheckboxes();
+    pelRenderPreviewTableBody();
+  }
+
+  function pelOpenPreviewModal() {
+    const selectedGroups = pelState.currentGroups.filter(g => pelState.selectedGroupKeys.has(g.key));
+    if (selectedGroups.length === 0) {
+      showToast('Centang minimal satu faktur terlebih dahulu.', 'warning');
+      return;
+    }
+
+    pelState.previewGroups = selectedGroups;
+    pelState.previewColVis = pelPreviewColumns.map(() => true);
+
+    document.getElementById('pelPrevPeriodeInfo').innerText = 'Periode Tgl Bayar: ' + pelFormatIsoIndo(pelState.startIso) + ' s/d ' + pelFormatIsoIndo(pelState.endIso);
+    document.getElementById('pelPrevWaktuPembaruan').innerText = 'Pembaruan Data: ' + pelState.waktuPembaruan;
+
+    const uniqueNames = [...new Set(selectedGroups.map(g => g.namaPelanggan.trim()).filter(Boolean))];
+    document.getElementById('pelPreviewGreetingSalutation').innerText = 'Yth. Bapak/Ibu ' + (uniqueNames.join(', ') || 'Pelanggan') + ',';
+    document.getElementById('pelPreviewGreetingBody').innerText = `Bersama ini kami sampaikan rincian riwayat pelunasan untuk ${selectedGroups.length} faktur PT PRIMA TUNGGAL MANDIRI sebagai berikut:`;
+
+    pelToggleGreeting(pelState.isGreetingEnabled);
+    pelToggleClosing(pelState.isClosingEnabled);
+    pelTogglePreviewColumnBox(false);
+    pelRenderPreviewColumnCheckboxes();
+    pelRenderPreviewTableBody();
+
+    const btnShare = document.getElementById('btnPelShareImage');
+    const btnCopyPC = document.getElementById('btnPelCopyImagePC');
+    if (btnShare) {
+      const showShare = typeof isMobileShareSupported === 'function' && isMobileShareSupported();
+      btnShare.classList.toggle('hidden', !showShare);
+      btnShare.classList.toggle('inline-flex', showShare);
+    }
+    if (btnCopyPC) {
+      const showCopy = typeof isPCClipboardImageSupported === 'function' && isPCClipboardImageSupported();
+      btnCopyPC.classList.toggle('hidden', !showCopy);
+      btnCopyPC.classList.toggle('inline-flex', showCopy);
+    }
+
+    if (typeof renderGenericWatermarkOverlay === 'function') {
+      renderGenericWatermarkOverlay(document.getElementById('pelWatermarkOverlay'), false);
+    }
+
+    pelInvalidateShareCache();
+    document.getElementById('pelPreviewModal').classList.remove('hidden');
+    pelSchedulePreviewShareWarmup();
+  }
+
+  function pelRenderPreviewTableBody() {
+    const table = document.getElementById('pelPreviewTable');
+    const tbody = document.getElementById('pelPreviewTableBody');
+    if (!table || !tbody) return;
+
+    const vis = pelState.previewColVis;
+    const ths = table.querySelectorAll('thead th');
+    let visibleColCount = 0;
+    ths.forEach((th, i) => {
+      th.style.display = vis[i] ? '' : 'none';
+      if (vis[i]) visibleColCount++;
+    });
+
+    if (visibleColCount === 0) {
+      tbody.innerHTML = '<tr><td class="p-4 text-center text-gray-400">Aktifkan minimal satu kolom untuk pratinjau.</td></tr>';
+      return;
+    }
+
+    let colsBeforeBayar = 0;
+    for (let i = 0; i < 7; i++) if (vis[i]) colsBeforeBayar++;
+    const showBayarCol = vis[7];
+    const showDiskonCol = vis[8];
+    let colsAfterDiskon = 0;
+    for (let i = 9; i < pelPreviewColumns.length; i++) if (vis[i]) colsAfterDiskon++;
+
+    let sumNilai = 0, sumBayar = 0, sumDiskon = 0, sumSisa = 0;
+    const combinedNotes = new Map();
+    const html = [];
+
+    pelState.previewGroups.forEach((grp, gIdx) => {
+      sumNilai += grp.nilaiFaktur;
+      sumBayar += grp.sumBayar;
+      sumDiskon += grp.sumDiskon;
+      sumSisa += grp.sisa;
+
+      grp.combinedRefs.forEach(cb => combinedNotes.set(cb.key, cb));
+
+      grp.rows.forEach(r => {
+        const vals = [
+          escapeHtml(r.noPelanggan),
+          escapeHtml(r.namaPelanggan),
+          `<span class="font-bold text-navy">${escapeHtml(r.noFaktur)}</span>`,
+          escapeHtml(r.tglFaktur),
+          escapeHtml(r.term),
+          pelFormatNum(r.nilaiFaktur),
+          r.isUnpaidPlaceholder ? '<span class="text-amber-800 font-bold">Belum Lunas</span>' : escapeHtml(r.tglCek || '-'),
+          `<span class="font-semibold text-emerald-800">${pelFormatNum(r.nilaiTerima)}</span>`,
+          `<span class="${Number(r.diskon) !== 0 ? 'text-red-600 font-semibold' : ''}">${pelFormatNum(r.diskon)}</span>`,
+          escapeHtml(r.noCek || '-'),
+          escapeHtml(r.namaPenjual || '-'),
+          escapeHtml(r.noForm || '-')
+        ];
+        const aligns = ['text-center', 'text-left', 'text-center', 'text-center', 'text-center', 'pel-num', 'text-center', 'pel-num', 'pel-num', 'text-center', 'text-center', 'text-center'];
+
+        const tds = [];
+        for (let c = 0; c < pelPreviewColumns.length; c++) {
+          if (!vis[c]) continue;
+          tds.push(`<td class="p-1.5 whitespace-nowrap ${aligns[c]}">${vals[c]}</td>`);
+        }
+        html.push(`<tr class="${r.isUnpaidPlaceholder ? 'bg-amber-50/70' : ''}">${tds.join('')}</tr>`);
+      });
+
+      if (showBayarCol && colsBeforeBayar > 0) {
+        const tailSpan = colsAfterDiskon;
+        html.push(`
+          <tr class="pel-group-subtotal">
+            <td colspan="${colsBeforeBayar}" class="p-1.5 text-left whitespace-nowrap">Total dari ${escapeHtml(grp.noFaktur)} (${grp.status})</td>
+            <td class="p-1.5 pel-num whitespace-nowrap">${pelFormatNum(grp.sumBayar)}</td>
+            ${showDiskonCol ? `<td class="p-1.5 pel-num whitespace-nowrap ${grp.sumDiskon !== 0 ? 'text-red-600' : ''}">${pelFormatNum(grp.sumDiskon)}</td>` : ''}
+            ${tailSpan > 0 ? `<td colspan="${tailSpan}" class="p-1.5"></td>` : ''}
+          </tr>
+          <tr class="pel-group-meta">
+            <td colspan="${colsBeforeBayar}" class="p-1 pr-2 text-right text-[9px] text-slate-500 uppercase">Nilai Faktur</td>
+            <td class="p-1 pel-num whitespace-nowrap">${pelFormatNum(grp.nilaiFaktur)}</td>
+            ${(showDiskonCol ? 1 : 0) + tailSpan > 0 ? `<td colspan="${(showDiskonCol ? 1 : 0) + tailSpan}" class="p-1"></td>` : ''}
+          </tr>
+          <tr class="pel-group-meta">
+            <td colspan="${colsBeforeBayar}" class="p-1 pr-2 text-right text-[9px] text-slate-500 uppercase">Sisa</td>
+            <td class="p-1 pel-num whitespace-nowrap ${grp.sisa > 0.01 ? 'text-red-600 font-bold' : 'text-emerald-700 font-bold'}">${pelFormatNum(grp.sisa)}</td>
+            ${(showDiskonCol ? 1 : 0) + tailSpan > 0 ? `<td colspan="${(showDiskonCol ? 1 : 0) + tailSpan}" class="p-1"></td>` : ''}
+          </tr>
+        `);
+      } else {
+        html.push(`
+          <tr class="pel-group-subtotal">
+            <td colspan="${visibleColCount}" class="p-1.5 text-left">Total ${escapeHtml(grp.noFaktur)} (${grp.status}) — Bayar: Rp ${pelFormatNum(grp.sumBayar)} | Diskon: Rp ${pelFormatNum(grp.sumDiskon)} | Sisa: Rp ${pelFormatNum(grp.sisa)}</td>
+          </tr>
+        `);
+      }
+
+      if (gIdx < pelState.previewGroups.length - 1) {
+        html.push(`<tr class="pel-group-spacer"><td colspan="${visibleColCount}"></td></tr>`);
+      }
+    });
+
+    tbody.innerHTML = html.join('');
+
+    document.getElementById('pelPrevTotalNilai').innerText = 'Rp ' + pelFormatNum(sumNilai);
+    document.getElementById('pelPrevTotalBayar').innerText = 'Rp ' + pelFormatNum(sumBayar);
+    document.getElementById('pelPrevTotalDiskon').innerText = 'Rp ' + pelFormatNum(sumDiskon);
+    document.getElementById('pelPrevTotalSisa').innerText = 'Rp ' + pelFormatNum(sumSisa);
+
+    const noteEl = document.getElementById('pelPreviewCombinedNote');
+    if (noteEl) {
+      if (combinedNotes.size > 0) {
+        const lines = Array.from(combinedNotes.values()).map(cb => `• <strong>${escapeHtml(cb.namaPelanggan)}</strong> (${escapeHtml(cb.tglCek)}): ${cb.fakturSet.size} faktur (${escapeHtml(Array.from(cb.fakturSet).join(', '))}) — Total bayar utuh: <strong>Rp ${pelFormatNum(cb.totalNilaiTerima)}</strong>.`);
+        noteEl.innerHTML = '<div class="font-bold text-navy mb-1">Catatan Pembayaran Gabungan:</div>' + lines.join('<br>');
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+    }
+  }
+
+  function pelClosePreviewModal() {
+    if (pelState.previewShareWarmupTimer) clearTimeout(pelState.previewShareWarmupTimer);
+    document.getElementById('pelPreviewModal').classList.add('hidden');
+  }
+
+  function pelBuildWaText() {
+    const names = [...new Set(pelState.previewGroups.map(g => g.namaPelanggan.trim()).filter(Boolean))];
+    const custLabel = names.length > 0 ? names.join(', ') : 'Pelanggan';
+    const totBayar = document.getElementById('pelPrevTotalBayar').innerText;
+    const totSisa = document.getElementById('pelPrevTotalSisa').innerText;
+    const closingEl = document.getElementById('pelPreviewClosingText');
+    const closingTxt = closingEl ? closingEl.innerText.trim() : 'Terima kasih atas kerja sama Bapak/Ibu.';
+
+    let text = `Yth. Bapak/Ibu *${custLabel}*,\n\n`;
+    text += `Berikut kami sampaikan rincian riwayat pelunasan untuk *${pelState.previewGroups.length} faktur* *PT PRIMA TUNGGAL MANDIRI* (Periode ${pelFormatIsoIndo(pelState.startIso)} s/d ${pelFormatIsoIndo(pelState.endIso)}):\n`;
+    text += `• Total Pembayaran: *${totBayar}*\n`;
+    text += `• Total Sisa Tagihan: *${totSisa}*\n\n`;
+    text += closingTxt;
+    return text;
+  }
+
+  function pelCopyWaText() {
+    if (typeof copyTextUniversal === 'function') {
+      copyTextUniversal(pelBuildWaText(), 'Teks pengantar pelunasan WhatsApp berhasil disalin!');
+    }
+  }
+
+  function pelGenerateFileName() {
+    const names = [...new Set(pelState.previewGroups.map(g => g.namaPelanggan.trim()).filter(Boolean))];
+    let custStr = names.length === 1 ? 'Pelunasan_' + names[0] : (names.length > 1 ? 'Pelunasan_' + names[0] + '_dll' : 'Pelunasan');
+    custStr = custStr.replace(/[/\\?%*:|"<>]/g, '');
+    const d = new Date();
+    return `${custStr} - ${pelPad2(d.getDate())}-${pelPad2(d.getMonth() + 1)}-${d.getFullYear()}.png`;
+  }
+
+  function pelGeneratePreviewCanvas() {
+    const element = document.getElementById('pelExportContainer');
+    const origW = element.style.width, origMinW = element.style.minWidth;
+    element.style.width = '1080px';
+    element.style.minWidth = '1080px';
+    const logicalWidth = element.offsetWidth || 1080;
+
+    return html2canvas(element, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1240 }).then(canvas => {
+      element.style.width = origW;
+      element.style.minWidth = origMinW;
+      if (typeof compositeGenericWatermarkOnCanvas === 'function') {
+        compositeGenericWatermarkOnCanvas(canvas, logicalWidth, false);
+      }
+      return canvas;
+    }).catch(err => {
+      element.style.width = origW;
+      element.style.minWidth = origMinW;
+      throw err;
+    });
+  }
+
+  async function pelCopyImageToClipboardPC() {
+    const btn = document.getElementById('btnPelCopyImagePC');
+    const txt = document.getElementById('btnPelCopyImagePCText');
+    try {
+      if (btn) btn.disabled = true;
+      if (txt) txt.innerText = 'Menyalin...';
+      const blobPromise = pelGeneratePreviewCanvas().then(canvasToBlob);
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blobPromise })]); }
+      catch (e1) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await blobPromise })]); }
+      if (btn) btn.disabled = false;
+      if (txt) txt.innerText = 'Salin Gambar (Copy)';
+      showToast('Gambar Pelunasan disalin ke Clipboard! Tekan Ctrl+V di WhatsApp.', 'success', 4500);
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      if (txt) txt.innerText = 'Salin Gambar (Copy)';
+      showToast('Clipboard gambar dibatasi. Mengunduh gambar otomatis.', 'warning');
+      pelDownloadAsImage();
+    }
+  }
+
+  async function pelShareAsImage() {
+    const btn = document.getElementById('btnPelShareImage');
+    const txt = document.getElementById('btnPelShareText');
+    const fileName = pelGenerateFileName();
+    const shareTitle = 'Riwayat Pelunasan - PT PRIMA TUNGGAL MANDIRI';
+    const shareText = (pelState.isGreetingEnabled || pelState.isClosingEnabled) ? pelBuildWaText() : '';
+
+    try {
+      if (pelState.cachedShareFile) {
+        await triggerUniversalFileShare(pelState.cachedShareFile, shareTitle, shareText);
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (txt) txt.innerText = 'Menyiapkan...';
+
+      const canvas = await pelGeneratePreviewCanvas();
+      const blob = await canvasToBlob(canvas);
+      const file = new File([blob], fileName, { type: 'image/png' });
+      pelState.cachedShareFile = file;
+
+      if (btn) btn.disabled = false;
+      if (txt) txt.innerText = 'Bagikan Langsung';
+
+      await triggerUniversalFileShare(file, shareTitle, shareText);
+    } catch (err) {
+      if (btn) btn.disabled = false;
+      if (err && err.name === 'AbortError') { if (txt) txt.innerText = 'Bagikan Langsung'; return; }
+      if (err && err.name === 'NotAllowedError' && pelState.cachedShareFile) {
+        txt.innerText = 'Ketuk Sekali Lagi';
+        showToast('Gambar siap! Ketuk tombol Bagikan sekali lagi.', 'info');
+        return;
+      }
+      txt.innerText = 'Bagikan Langsung';
+      showToast('Mengalihkan ke Unduh Gambar.', 'warning');
+      pelDownloadAsImage();
+    }
+  }
+
+  function pelDownloadAsImage() {
+    const btn = document.getElementById('btnPelDownloadImage');
+    const txt = document.getElementById('btnPelDownloadImageText');
+    if (btn) btn.disabled = true;
+    if (txt) txt.innerText = 'Mengunduh...';
+
+    pelGeneratePreviewCanvas().then(canvas => {
+      if (btn) btn.disabled = false;
+      if (txt) txt.innerText = 'Unduh Gambar';
+      const fileName = pelGenerateFileName();
+      triggerUniversalCanvasDownload(canvas, fileName);
+      showToast('Gambar Pelunasan diunduh: ' + fileName, 'success');
+    }).catch(err => {
+      if (btn) btn.disabled = false;
+      if (txt) txt.innerText = 'Unduh Gambar';
+      showToast('Gagal membuat gambar: ' + err.message, 'error');
+    });
+  }
+</script>

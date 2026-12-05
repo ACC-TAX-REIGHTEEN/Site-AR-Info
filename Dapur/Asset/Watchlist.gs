@@ -12,10 +12,7 @@ function getUserWatchlistFromCloud(username) {
     if (!raw) return [];
 
     var parsed = JSON.parse(raw);
-
-    if (Array.isArray(parsed)) {
-      return parsed;
-    }
+    if (Array.isArray(parsed)) return parsed;
 
     if (parsed && typeof parsed === 'object' && parsed.chunkCount > 0) {
       var combinedStr = '';
@@ -34,11 +31,14 @@ function getUserWatchlistFromCloud(username) {
   }
 }
 
-function saveUserWatchlistToCloud(username, entitiesArray) {
-  try {
-    var cleanUser = String(username || '').trim().toUpperCase();
-    if (!cleanUser) return { success: false, message: 'Pengguna tidak valid.' };
+function saveUserWatchlistToCloud(token, entitiesArray) {
+  var session = validateSessionToken_(token);
+  if (!session.valid) {
+    return { success: false, authExpired: true, message: session.message };
+  }
 
+  try {
+    var cleanUser = session.cleanUsername;
     var safeArray = Array.isArray(entitiesArray)
       ? entitiesArray.map(function(item) { return String(item); })
       : [];
@@ -89,9 +89,12 @@ function saveUserWatchlistToCloud(username, entitiesArray) {
   }
 }
 
-function getWatchlistData(username) {
-  var baseRes = getARData(username);
-  if (!baseRes || !baseRes.success || !baseRes.hasWatchlistAccess) {
+function getWatchlistData(token) {
+  var baseRes = getARData(token, false);
+  if (!baseRes || !baseRes.success) {
+    return baseRes || { success: false, message: 'Gagal memuat data.' };
+  }
+  if (!baseRes.hasWatchlistAccess) {
     return {
       success: false,
       message: 'Akses Ditolak! Anda tidak memiliki izin untuk membuka fitur Watchlist.'
@@ -116,21 +119,13 @@ function getWatchlistData(username) {
   });
 
   entityList.sort(function(a, b) {
-    var nameA = a.namaPelanggan.toLowerCase();
-    var nameB = b.namaPelanggan.toLowerCase();
-    if (nameA < nameB) return -1;
-    if (nameA > nameB) return 1;
-    return 0;
+    return a.namaPelanggan.toLowerCase().localeCompare(b.namaPelanggan.toLowerCase());
   });
 
   watchlistRows.sort(function(a, b) {
     var cmpFaktur = String(a.noFaktur || '').localeCompare(String(b.noFaktur || ''), undefined, { numeric: true, sensitivity: 'base' });
     if (cmpFaktur !== 0) return cmpFaktur;
-    var nameA = a.namaPelanggan.toLowerCase();
-    var nameB = b.namaPelanggan.toLowerCase();
-    if (nameA < nameB) return -1;
-    if (nameA > nameB) return 1;
-    return 0;
+    return a.namaPelanggan.toLowerCase().localeCompare(b.namaPelanggan.toLowerCase());
   });
 
   return {

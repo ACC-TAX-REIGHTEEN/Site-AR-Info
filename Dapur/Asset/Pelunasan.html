@@ -1,1 +1,404 @@
+<section id="pelunasanSection" class="hidden flex-grow flex flex-col w-full">
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-40 sm:pb-32 flex-grow w-full space-y-4">
 
+    <div class="bg-white rounded-2xl shadow-md p-3.5 sm:p-5 border border-gray-100 space-y-4">
+      <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-gray-100">
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-blue-50 text-navy border border-blue-100">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          </span>
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-navy leading-tight">Riwayat Pelunasan &amp; Pembayaran</h2>
+            <p id="pelWaktuPembaruan" class="text-[11px] sm:text-xs text-gray-500 mt-0.5">Pembaruan Data: Belum dimuat</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="pelSourceBadge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            <span id="pelSourceBadgeText">Data Aktif (-45/+45 hr)</span>
+          </span>
+          <button type="button" onclick="pelForceRefresh()" id="btnPelRefresh" class="inline-flex items-center gap-1.5 h-8 text-[11px] sm:text-xs bg-amber-100 text-amber-900 hover:bg-amber-200 font-semibold px-3 rounded-lg transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Segarkan</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <div class="lg:col-span-5 relative" id="pelDatePickerWrapper">
+          <label class="block text-[11px] sm:text-xs font-bold text-gray-700 mb-1.5">Rentang Tanggal Bayar (Tgl Cek)</label>
+          <button type="button" id="pelDateTriggerBtn" onclick="pelToggleDatePicker()" class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl text-left transition focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <span class="flex items-center gap-2 min-w-0">
+              <svg class="w-4 h-4 text-navy shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              <span id="pelDateRangeDisplay" class="text-xs sm:text-sm font-semibold text-slate-800 truncate">Memuat rentang...</span>
+            </span>
+            <svg id="pelDateChevron" class="w-4 h-4 text-slate-500 shrink-0 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+
+          <div id="pelDatePickerPopover" class="pel-datepicker-popover hidden" onclick="event.stopPropagation()">
+            <div class="grid grid-cols-1 sm:grid-cols-12 divide-y sm:divide-y-0 sm:divide-x divide-slate-200">
+              <div class="sm:col-span-5 p-3 bg-slate-50/90 flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pilihan Cepat</p>
+                  <div class="grid grid-cols-2 sm:grid-cols-1 gap-1.5">
+                    <button type="button" onclick="pelApplyDatePreset('today')" class="text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-blue-100 hover:text-navy transition">Hari Ini</button>
+                    <button type="button" onclick="pelApplyDatePreset('7d')" class="text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-blue-100 hover:text-navy transition">7 Hari Terakhir</button>
+                    <button type="button" onclick="pelApplyDatePreset('30d')" class="text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-blue-100 hover:text-navy transition">30 Hari Terakhir</button>
+                    <button type="button" onclick="pelApplyDatePreset('45d')" class="text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-700 hover:bg-blue-100 hover:text-navy transition">45 Hari Terakhir</button>
+                    <button type="button" onclick="pelApplyDatePreset('active_all')" class="col-span-2 sm:col-span-1 text-left px-2.5 py-1.5 rounded-lg text-xs font-semibold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition">Semua Aktif (-45 s/d +45 hr)</button>
+                  </div>
+                </div>
+
+                <div id="pelArchiveMonthBox" class="space-y-1.5 pt-2 border-t border-slate-200 hidden">
+                  <p class="text-[10px] font-bold uppercase tracking-wider text-amber-700">Pintasan Arsip Bulanan</p>
+                  <div id="pelArchiveMonthList" class="flex flex-wrap gap-1 max-h-28 overflow-y-auto pr-1"></div>
+                </div>
+              </div>
+
+              <div class="sm:col-span-7 p-3.5 bg-white flex flex-col justify-between gap-3">
+                <div>
+                  <div class="flex items-center justify-between gap-2 mb-2.5">
+                    <button type="button" onclick="pelCalendarNav(-1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-700 transition" title="Bulan Sebelumnya">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+
+                    <div class="flex items-center gap-1.5 relative">
+                      <div class="relative" id="pelCustomMonthContainer">
+                        <button type="button" id="pelCustomMonthBtn" onclick="pelToggleCustomMonthDropdown(event)" class="inline-flex items-center justify-between gap-1.5 text-xs font-bold text-navy bg-white hover:bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[96px]">
+                          <span id="pelCustomMonthLabel">Bulan</span>
+                          <svg id="pelCustomMonthChevron" class="w-3.5 h-3.5 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div id="pelCustomMonthMenu" class="pel-custom-dropdown hidden w-32" onclick="event.stopPropagation()">
+                          <div id="pelCustomMonthList" class="p-1 space-y-0.5"></div>
+                        </div>
+                      </div>
+
+                      <div class="relative" id="pelCustomYearContainer">
+                        <button type="button" id="pelCustomYearBtn" onclick="pelToggleCustomYearDropdown(event)" class="inline-flex items-center justify-between gap-1.5 text-xs font-bold text-navy bg-white hover:bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500 min-w-[76px]">
+                          <span id="pelCustomYearLabel">Tahun</span>
+                          <svg id="pelCustomYearChevron" class="w-3.5 h-3.5 text-slate-500 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                        </button>
+                        <div id="pelCustomYearMenu" class="pel-custom-dropdown hidden w-24" onclick="event.stopPropagation()">
+                          <div id="pelCustomYearList" class="p-1 space-y-0.5"></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button type="button" onclick="pelCalendarNav(1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-100 flex items-center justify-center text-slate-700 transition" title="Bulan Berikutnya">
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 gap-2 mb-2.5 text-[11px]">
+                    <div id="pelDraftStartChip" onclick="pelSelectTargetMode('start')" class="p-2 rounded-xl border text-left transition select-none cursor-pointer bg-blue-50/70 border-navy ring-1 ring-navy">
+                      <div class="flex items-center justify-between">
+                        <span class="block text-[9px] uppercase tracking-wider text-slate-500 font-bold">Dari Tanggal</span>
+                        <span id="pelStartActiveIndicator" class="text-[9px] font-bold text-navy">Aktif &bull;</span>
+                      </div>
+                      <span id="pelDraftStartText" class="block font-bold text-navy mt-1 text-xs truncate">-</span>
+                    </div>
+
+                    <div id="pelDraftEndChip" onclick="pelSelectTargetMode('end')" class="p-2 rounded-xl border text-left transition select-none cursor-pointer bg-slate-50 border-slate-200 hover:border-slate-300">
+                      <div class="flex items-center justify-between">
+                        <span class="block text-[9px] uppercase tracking-wider text-slate-500 font-bold">Sampai Tanggal</span>
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="event.stopPropagation(); pelSetEndToToday()" class="text-[9px] font-bold text-emerald-700 bg-emerald-100 hover:bg-emerald-200 px-1.5 py-0.2 rounded transition" title="Set ke Hari Ini">Hari Ini</button>
+                        </div>
+                      </div>
+                      <span id="pelDraftEndText" class="block font-bold text-navy mt-1 text-xs truncate">-</span>
+                    </div>
+                  </div>
+
+                  <div class="pel-cal-grid text-center text-[10px] font-bold text-slate-400 uppercase mb-1">
+                    <span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span>
+                  </div>
+                  <div id="pelCalDaysGrid" class="pel-cal-grid"></div>
+
+                  <div class="flex items-center justify-between text-[10px] text-slate-500 mt-2.5 pt-2 border-t border-slate-100">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="w-2 h-2 rounded-full bg-amber-500 inline-block"></span>
+                      <span>Titik kuning = arsip &lt; -45 hr (Drive JSON)</span>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                  <button type="button" onclick="pelCloseDatePicker()" class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition">Batal</button>
+                  <button type="button" onclick="pelCommitDatePicker()" class="px-4 py-1.5 text-xs font-bold text-white bg-navy hover:bg-blue-950 rounded-lg shadow-sm transition">Terapkan</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4">
+          <label for="pelInvoiceSearchInput" class="block text-[11px] sm:text-xs font-bold text-gray-700 mb-1.5">Filter No. Faktur / Cek / Form (Opsional)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="text" id="pelInvoiceSearchInput" oninput="pelHandleInvoiceFilterInput()" placeholder="Ketik No. Faktur, Cek, atau Form..." class="w-full pl-9 pr-8 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+            <button type="button" id="pelClearInvoiceBtn" onclick="pelClearInvoiceFilter()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3">
+          <label class="block text-[11px] sm:text-xs font-bold text-gray-700 mb-1.5">Opsi Tampilan Nota</label>
+          <label for="pelToggleUnpaid" class="flex items-center justify-between gap-2.5 px-3 py-2 bg-amber-50/70 hover:bg-amber-50 border border-amber-200 rounded-xl cursor-pointer select-none transition">
+            <div class="min-w-0">
+              <span class="block text-xs font-bold text-amber-950 leading-tight">Nota Belum Lunas</span>
+              <span class="block text-[10px] text-amber-800/80 leading-tight mt-0.5">Sertakan piutang aktif</span>
+            </div>
+            <input type="checkbox" id="pelToggleUnpaid" onchange="pelHandleIncludeUnpaidChange(this.checked)" class="sr-only">
+            <span class="pel-switch" aria-hidden="true"><span class="pel-switch-knob"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+          <label for="pelSearchCustomerInput" class="text-xs sm:text-sm font-bold text-gray-700 inline-flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Cari &amp; Pilih Pelanggan (No. Pelanggan / Nama Pelanggan)</span>
+          </label>
+          <span id="pelArchiveLoadingPill" class="hidden inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">
+            <svg class="w-3.5 h-3.5 animate-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            <span>Mengambil Arsip JSON Drive...</span>
+          </span>
+        </div>
+
+        <div class="relative">
+          <input type="text" id="pelSearchCustomerInput" oninput="pelFilterCustomerDropdown()" placeholder="Ketik No. Pelanggan atau Nama Pelanggan..." class="w-full px-3.5 py-2 text-xs sm:text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none mb-2">
+          <div id="pelCustomerDropdown" class="max-h-40 sm:max-h-48 overflow-auto border border-gray-200 rounded-xl p-2 bg-gray-50 space-y-1">
+            <div class="text-xs text-gray-400 p-2 text-center">Memuat daftar pelanggan...</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-between items-center mt-2.5 text-[11px] sm:text-xs text-gray-500 gap-2">
+          <span id="pelSelectedCustomerCount">0 pelanggan terpilih</span>
+          <div class="flex items-center gap-3">
+            <button type="button" onclick="pelSelectAllCustomers(true)" class="text-blue-600 hover:underline font-semibold">Centang Semua</button>
+            <button type="button" onclick="pelSelectAllCustomers(false)" class="text-red-500 hover:underline font-semibold">Hapus Centang</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pelCombinedSummaryBanner" class="hidden bg-indigo-50/90 border border-indigo-200 rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5 text-xs text-indigo-950 shadow-sm">
+      <svg class="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+      <div class="flex-grow leading-relaxed">
+        <span class="font-bold">Info Pembayaran Gabungan:</span>
+        <span id="pelCombinedSummaryText"></span>
+      </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-md border border-gray-100 relative">
+      <div class="p-3.5 sm:p-4 bg-gray-50 border-b rounded-t-2xl flex flex-wrap justify-between items-center gap-2">
+        <div>
+          <h3 class="font-bold text-xs sm:text-sm text-gray-800">Rincian Pelunasan Per Faktur</h3>
+          <p id="pelTableMetaInfo" class="text-[10px] sm:text-xs text-gray-500 mt-0.5">Silakan pilih pelanggan pada daftar di atas.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative" id="pelMainColWrapper">
+            <button type="button" onclick="pelToggleMainTableColumnBox()" id="btnPelMainColToggle" class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold px-2.5 py-1.5 sm:px-3 rounded-lg transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Kolom Tabel</span>
+              <span id="pelMainColBadge" class="text-[10px] bg-slate-400/30 px-1.5 py-0.2 rounded-full font-bold">13/13</span>
+            </button>
+            <div id="pelMainColumnBox" class="hidden absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-64 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-xl shadow-2xl p-2.5 z-40 space-y-2" onclick="event.stopPropagation()">
+              <div class="flex items-center justify-between pb-1.5 border-b border-slate-100 text-[11px]">
+                <span class="font-bold text-navy">Kolom Ditampilkan</span>
+                <div class="space-x-1.5 text-[10px]">
+                  <button type="button" onclick="pelToggleAllMainTableColumns(true)" class="text-blue-600 hover:underline">Semua</button>
+                  <span class="text-slate-300">|</span>
+                  <button type="button" onclick="pelToggleAllMainTableColumns(false)" class="text-red-500 hover:underline">Reset</button>
+                </div>
+              </div>
+              <div id="pelMainColumnCheckboxes" class="max-h-[min(300px,calc(100vh-220px))] overflow-y-auto space-y-1 text-xs pr-1"></div>
+            </div>
+          </div>
+
+          <button type="button" onclick="pelToggleSelectAllGroups()" id="btnPelSelectAllGroups" class="text-[11px] sm:text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 font-semibold px-2.5 py-1.5 sm:px-3 rounded-lg transition">Pilih Semua Faktur</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto rounded-b-2xl">
+        <table class="w-full text-[11px] sm:text-xs border-collapse pel-excel-table" id="pelMainTableElement">
+          <thead class="sticky top-0 z-10 text-[10px] sm:text-[11px] uppercase">
+            <tr id="pelMainTableHeaderRow">
+              <th class="p-2 text-center w-9"><input type="checkbox" id="pelHeaderCheckbox" class="cursor-pointer rounded" onchange="pelToggleSelectAllGroups(this.checked)"></th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="noPelanggan">No. Pelanggan</th>
+              <th class="p-2 text-left whitespace-nowrap" data-col="namaPelanggan">Nama Pelanggan</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="noFaktur">No. Faktur</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="tglFaktur">Tgl Faktur</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="term">Term</th>
+              <th class="p-2 text-right whitespace-nowrap" data-col="nilaiFaktur">Nilai Faktur</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="tglBayar">Tgl Bayar</th>
+              <th class="p-2 text-right whitespace-nowrap" data-col="pembayaran">Pembayaran</th>
+              <th class="p-2 text-right whitespace-nowrap" data-col="diskon">Diskon</th>
+              <th class="p-2 text-left whitespace-nowrap" data-col="namaBank">Nama Bank</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="noCek">No. Cek</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="namaPenjual">Nama Penjual</th>
+              <th class="p-2 text-center whitespace-nowrap" data-col="noForm">No. Form</th>
+            </tr>
+          </thead>
+          <tbody id="pelTableBody" class="bg-white text-gray-700">
+            <tr><td colspan="14" class="text-center py-10 text-gray-400">Memuat data pelunasan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl px-3 pt-2 sm:p-3.5 safe-bottom z-10">
+    <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2 sm:gap-4">
+      <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2.5 text-[11px] sm:text-xs font-semibold w-full md:w-auto">
+        <div class="bg-blue-50 text-blue-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-blue-200 text-center sm:text-left leading-tight">
+          <span class="text-gray-500 block text-[10px] sm:inline sm:mr-1">Nilai Faktur:</span>
+          <span id="pelSumNilaiFaktur" class="font-bold pel-num">Rp 0</span>
+        </div>
+        <div class="bg-emerald-50 text-emerald-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-emerald-200 text-center sm:text-left leading-tight">
+          <span class="text-gray-500 block text-[10px] sm:inline sm:mr-1">Pembayaran:</span>
+          <span id="pelSumPembayaran" class="font-bold pel-num">Rp 0</span>
+        </div>
+        <div class="bg-slate-50 text-slate-800 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-slate-200 text-center sm:text-left leading-tight">
+          <span class="text-gray-500 block text-[10px] sm:inline sm:mr-1">Diskon:</span>
+          <span id="pelSumDiskon" class="font-bold pel-num">Rp 0</span>
+        </div>
+        <div class="bg-amber-50 text-amber-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-amber-200 text-center sm:text-left leading-tight">
+          <span class="text-gray-500 block text-[10px] sm:inline sm:mr-1">Sisa:</span>
+          <span id="pelSumSisa" class="font-bold pel-num">Rp 0</span>
+        </div>
+      </div>
+
+      <button type="button" onclick="pelOpenPreviewModal()" id="btnPelPreview" class="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition whitespace-nowrap">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Preview Pilihan Data</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<div id="pelPreviewModal" class="fixed inset-0 bg-black/65 sm:bg-black/60 sm:backdrop-blur-sm hidden z-50 flex justify-center items-center p-2 sm:p-4">
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl modal-consistent-h flex flex-col overflow-hidden">
+    <div class="p-3 sm:p-4 bg-gray-100 border-b flex justify-between items-center shrink-0">
+      <div class="flex items-center gap-2">
+        <svg class="w-4 h-4 text-navy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+        <h3 class="font-bold text-xs sm:text-base text-gray-800">Pratinjau &amp; Ekspor Bukti Pelunasan</h3>
+      </div>
+      <button type="button" onclick="pelClosePreviewModal()" class="text-gray-500 hover:text-gray-800 p-1 rounded-lg transition" aria-label="Tutup">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="px-3 py-2 sm:px-6 sm:py-3 bg-white border-b border-gray-100 shrink-0 space-y-2">
+      <div class="bg-gray-50 border border-gray-200 rounded-xl p-2.5 sm:p-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <button type="button" onclick="pelTogglePreviewColumnBox()" class="text-xs font-bold text-navy flex items-center gap-1.5 hover:underline">
+            <svg id="pelPrevColToggleSvg" class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            <span>Sembunyikan / Tampilkan Kolom Gambar</span>
+            <span id="pelPrevColCountBadge" class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">12/12 tampil</span>
+          </button>
+          <div class="space-x-2 text-[11px] font-semibold">
+            <button type="button" onclick="pelToggleAllPreviewColumns(true)" class="text-blue-600 hover:underline">Tampilkan Semua</button>
+            <span class="text-gray-300">|</span>
+            <button type="button" onclick="pelToggleAllPreviewColumns(false)" class="text-red-500 hover:underline">Sembunyikan Semua</button>
+          </div>
+        </div>
+        <div id="pelColumnToggleContainer" class="hidden flex-wrap gap-1.5 sm:gap-2 text-xs mt-2.5 pt-2.5 border-t border-gray-200"></div>
+      </div>
+
+      <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-3 py-2 flex flex-wrap justify-between items-center gap-2">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <label class="flex items-center space-x-2 cursor-pointer select-none">
+            <input type="checkbox" id="pelToggleGreetingCb" onchange="pelToggleGreeting(this.checked)" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer">
+            <span class="text-xs font-bold text-navy">Ucapan Pembuka</span>
+          </label>
+          <label class="flex items-center space-x-2 cursor-pointer select-none">
+            <input type="checkbox" id="pelToggleClosingCb" onchange="pelToggleClosing(this.checked)" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer">
+            <span class="text-xs font-bold text-navy">Teks Penutup</span>
+          </label>
+        </div>
+        <button type="button" onclick="pelCopyWaText()" class="text-[11px] bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 font-semibold px-2.5 py-1 rounded-lg transition shadow-sm inline-flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span>Salin Teks WA</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="p-2 sm:p-6 overflow-x-auto overflow-y-auto flex-grow bg-gray-50/50">
+      <div id="pelExportContainer" class="relative overflow-hidden p-4 sm:p-6 bg-white border border-gray-200 rounded-lg min-w-[820px] sm:min-w-0 shadow-sm">
+        <div id="pelWatermarkOverlay" data-html2canvas-ignore="true" class="watermark-overlay hidden"></div>
+
+        <div class="text-center mb-4">
+          <h2 class="text-xl font-bold text-navy uppercase tracking-wider">PT PRIMA TUNGGAL MANDIRI</h2>
+          <p class="text-xs font-semibold text-slate-700 mt-0.5">Laporan Rincian Pelunasan &amp; Pembayaran Faktur</p>
+          <p id="pelPrevPeriodeInfo" class="text-[11px] text-gray-500 font-medium mt-0.5">Periode: -</p>
+          <p id="pelPrevWaktuPembaruan" class="text-[10px] text-gray-400 font-medium mt-0.5">Pembaruan Data: -</p>
+        </div>
+
+        <div id="pelPreviewGreetingBox" class="hidden mb-4 p-3.5 bg-slate-50 border-l-4 border-navy rounded-r-xl text-left text-xs text-gray-800 leading-relaxed">
+          <p id="pelPreviewGreetingSalutation" contenteditable="true" oninput="pelInvalidateShareCache()" class="font-bold text-navy text-xs sm:text-sm mb-1 focus:outline-none">Yth. Bapak/Ibu Pelanggan,</p>
+          <p id="pelPreviewGreetingBody" contenteditable="true" oninput="pelInvalidateShareCache()" class="text-gray-700 text-[11px] sm:text-xs focus:outline-none">Bersama ini kami sampaikan rincian riwayat pelunasan faktur yang tercatat pada sistem PT PRIMA TUNGGAL MANDIRI sebagai berikut:</p>
+        </div>
+
+        <table class="w-full text-[10px] border-collapse mb-5 pel-excel-table" id="pelPreviewTable">
+          <thead>
+            <tr class="uppercase">
+              <th class="p-1.5 text-center">No. Pelanggan</th>
+              <th class="p-1.5 text-left">Nama Pelanggan</th>
+              <th class="p-1.5 text-center">No. Faktur</th>
+              <th class="p-1.5 text-center">Tgl Faktur</th>
+              <th class="p-1.5 text-center">Term</th>
+              <th class="p-1.5 text-right">Nilai Faktur</th>
+              <th class="p-1.5 text-center">Tgl Bayar</th>
+              <th class="p-1.5 text-right">Pembayaran</th>
+              <th class="p-1.5 text-right">Diskon</th>
+              <th class="p-1.5 text-center">No. Cek</th>
+              <th class="p-1.5 text-center">Nama Penjual</th>
+              <th class="p-1.5 text-center">No. Form</th>
+            </tr>
+          </thead>
+          <tbody id="pelPreviewTableBody"></tbody>
+        </table>
+
+        <div class="flex flex-wrap justify-center items-center gap-x-4 gap-y-1.5 text-center text-xs font-bold text-navy py-3 border-t-2 border-navy">
+          <div>Total Nilai Faktur: <span id="pelPrevTotalNilai" class="pel-num">Rp 0</span></div>
+          <span class="hidden sm:inline text-slate-300">|</span>
+          <div>Total Pembayaran: <span id="pelPrevTotalBayar" class="pel-num text-emerald-800">Rp 0</span></div>
+          <span class="hidden sm:inline text-slate-300">|</span>
+          <div>Total Diskon: <span id="pelPrevTotalDiskon" class="pel-num">Rp 0</span></div>
+          <span class="hidden sm:inline text-slate-300">|</span>
+          <div>Total Sisa: <span id="pelPrevTotalSisa" class="pel-num text-amber-800">Rp 0</span></div>
+        </div>
+
+        <div id="pelPreviewCombinedNote" class="hidden mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-[10px] text-slate-600 text-left leading-relaxed"></div>
+
+        <div id="pelPreviewClosingBox" class="hidden mt-4 pt-3 border-t border-dashed border-gray-300 text-left text-xs text-gray-800 leading-relaxed">
+          <p id="pelPreviewClosingText" contenteditable="true" oninput="pelInvalidateShareCache()" class="italic text-navy font-medium text-[11px] sm:text-xs focus:outline-none">
+            Demikian rincian riwayat pelunasan ini kami sampaikan untuk keperluan verifikasi bersama. Atas kerja sama Bapak/Ibu, kami ucapkan terima kasih.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-3 sm:p-4 bg-gray-100 border-t flex flex-wrap sm:flex-nowrap justify-end items-center gap-2 shrink-0">
+      <button type="button" onclick="pelClosePreviewModal()" class="flex-1 sm:flex-none h-9 inline-flex items-center justify-center px-3.5 bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold rounded-xl whitespace-nowrap transition">Batal</button>
+      <button type="button" id="btnPelShareImage" onclick="pelShareAsImage()" class="hidden flex-1 sm:flex-none h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+        <span id="btnPelShareText">Bagikan Langsung</span>
+      </button>
+      <button type="button" id="btnPelCopyImagePC" onclick="pelCopyImageToClipboardPC()" class="hidden flex-1 sm:flex-none h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow items-center justify-center gap-1.5 transition whitespace-nowrap">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        <span id="btnPelCopyImagePCText">Salin Gambar (Copy)</span>
+      </button>
+      <button type="button" id="btnPelDownloadImage" onclick="pelDownloadAsImage()" class="flex-1 sm:flex-none h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition whitespace-nowrap">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+        <span id="btnPelDownloadImageText">Unduh Gambar</span>
+      </button>
+    </div>
+  </div>
+</div>
