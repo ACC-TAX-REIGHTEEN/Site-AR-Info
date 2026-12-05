@@ -62,7 +62,7 @@
     isMainColBoxOpen: false,
 
     previewGroups: [],
-    previewColVis: [true, true, true, true, true, true, true, true, true, true, true, true],
+    previewColVis: [true, true, true, true, true, true, true, true, true, true, true, true, true],
     isPreviewColBoxOpen: false,
     isGreetingEnabled: false,
     isClosingEnabled: false,
@@ -82,6 +82,7 @@
     { key: 'tglCek', label: 'Tgl Bayar' },
     { key: 'nilaiTerima', label: 'Pembayaran' },
     { key: 'diskon', label: 'Diskon' },
+	{ key: 'namaBank', label: 'Nama Bank' },
     { key: 'noCek', label: 'No. Cek' },
     { key: 'namaPenjual', label: 'Nama Penjual' },
     { key: 'noForm', label: 'No. Form' }
@@ -1558,11 +1559,12 @@
           r.isUnpaidPlaceholder ? '<span class="text-amber-800 font-bold">Belum Lunas</span>' : escapeHtml(r.tglCek || '-'),
           `<span class="font-semibold text-emerald-800">${pelFormatNum(r.nilaiTerima)}</span>`,
           `<span class="${Number(r.diskon) !== 0 ? 'text-red-600 font-semibold' : ''}">${pelFormatNum(r.diskon)}</span>`,
+          escapeHtml(r.namaBank || '-'),
           escapeHtml(r.noCek || '-'),
           escapeHtml(r.namaPenjual || '-'),
           escapeHtml(r.noForm || '-')
         ];
-        const aligns = ['text-center', 'text-left', 'text-center', 'text-center', 'text-center', 'pel-num', 'text-center', 'pel-num', 'pel-num', 'text-center', 'text-center', 'text-center'];
+        const aligns = ['text-center', 'text-left', 'text-center', 'text-center', 'text-center', 'pel-num', 'text-center', 'pel-num', 'pel-num', 'text-left', 'text-center', 'text-center', 'text-center'];
 
         const tds = [];
         for (let c = 0; c < pelPreviewColumns.length; c++) {
