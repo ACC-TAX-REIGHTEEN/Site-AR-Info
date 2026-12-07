@@ -4,9 +4,10 @@
 <head>
   <meta charset='UTF-8'/>
   <meta content='noindex, nofollow' name='robots'/>
-  <meta content='width=device-width, initial-scale=1.0' name='viewport'/>
+  <meta content='strict-origin-when-cross-origin' name='referrer'/>
+  <meta content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover' name='viewport'/>
   <meta content='#0f172a' name='theme-color'/>
-  <title>Sistem AR&#8212; PTM</title>
+  <title>Sistem AR &#8212; PTM</title>
 
   <link crossorigin='anonymous' href='https://script.google.com' rel='preconnect'/>
   <link crossorigin='anonymous' href='https://script.googleusercontent.com' rel='preconnect'/>
@@ -37,6 +38,9 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
+      touch-action: pan-x pan-y;
+      overscroll-behavior: none;
+      -webkit-text-size-adjust: 100%;
       background-color: #f8fafc;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
@@ -150,47 +154,109 @@
       100% { left: 100%; }
     }
 
-    #ptm-fallback-bar {
+    #ptm-share-backdrop {
       display: none;
       position: fixed;
-      bottom: 16px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 99999;
-      background: #1e293b;
-      color: #f8fafc;
-      padding: 10px 14px;
-      border-radius: 999px;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
-      align-items: center;
-      gap: 8px;
-      white-space: nowrap;
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      inset: 0;
+      z-index: 99998;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box;
     }
-    #ptm-fallback-bar.show {
+    #ptm-share-backdrop.show {
       display: flex;
+      animation: ptmFadeIn 0.18s ease-out;
+    }
+    @keyframes ptmFadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .ptm-sheet {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.38);
+      border: 1px solid #e2e8f0;
+      box-sizing: border-box;
+      animation: ptmSheetUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes ptmSheetUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .ptm-sheet-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .ptm-sheet-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b2545;
+    }
+    .ptm-sheet-file {
+      margin: 4px 0 0;
+      font-size: 11.5px;
+      color: #475569;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+    .ptm-sheet-close {
+      border: none;
+      background: #f1f5f9;
+      color: #64748b;
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ptm-sheet-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
     .ptm-btn {
+      width: 100%;
       border: none;
-      border-radius: 999px;
-      padding: 8px 14px;
+      border-radius: 12px;
+      padding: 11px 14px;
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-sizing: border-box;
+      transition: opacity 0.15s ease, transform 0.1s ease;
+    }
+    .ptm-btn:active {
+      transform: scale(0.985);
     }
     .ptm-btn-share {
-      background: #10b981;
+      background: #059669;
       color: #ffffff;
     }
     .ptm-btn-dl {
-      background: #3b82f6;
-      color: #ffffff;
-    }
-    .ptm-btn-close {
-      background: transparent;
-      color: #94a3b8;
-      padding: 6px 8px;
-      font-size: 15px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
     }
   /*]]>*/
   </style>
@@ -208,12 +274,22 @@
     </div>
   </div>
 
-  <iframe allow='geolocation; microphone; camera; fullscreen; web-share; clipboard-write; clipboard-read' id='app-frame'/>
+  <iframe allow='geolocation; microphone; camera; fullscreen; web-share; clipboard-write; clipboard-read' id='app-frame' referrerpolicy='strict-origin-when-cross-origin'/>
 
-  <div id='ptm-fallback-bar'>
-    <button class='ptm-btn ptm-btn-share' id='ptm-btn-share' type='button'>Bagikan</button>
-    <button class='ptm-btn ptm-btn-dl' id='ptm-btn-dl' style='display:none;' type='button'>Unduh</button>
-    <button aria-label='Tutup' class='ptm-btn ptm-btn-close' id='ptm-btn-close' type='button'>&#10005;</button>
+  <div aria-modal='true' id='ptm-share-backdrop' role='dialog'>
+    <div class='ptm-sheet' id='ptm-share-sheet'>
+      <div class='ptm-sheet-head'>
+        <div>
+          <h3 class='ptm-sheet-title'>Gambar Siap Dibagikan</h3>
+          <p class='ptm-sheet-file' id='ptm-sheet-file'>Ketuk tombol di bawah untuk membuka menu bagikan perangkat.</p>
+        </div>
+        <button aria-label='Tutup' class='ptm-sheet-close' id='ptm-btn-close' type='button'>&#10005;</button>
+      </div>
+      <div class='ptm-sheet-actions'>
+        <button class='ptm-btn ptm-btn-share' id='ptm-btn-share' type='button'>Buka Menu Bagikan (WhatsApp / Lainnya)</button>
+        <button class='ptm-btn ptm-btn-dl' id='ptm-btn-dl' style='display:none;' type='button'>Simpan / Unduh ke Perangkat</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -223,10 +299,13 @@
       var splash = document.getElementById('ptm-splash');
       var isDismissed = false;
 
-      var _p = ['aHR0cHM6Ly8=', 'c2NyaXB0Lmdvb2dsZS5jb20=', 'L21hY3Jvcy9zLw==', 'L2V4ZWM='];
-      var _k = ['6fYc1vYZHkSxbcyfKA', 'tDmJ-_bp9m-KVWfehd', '9etSKpPK_zgr5So-nJ', 'z8zIO1dDL8pS0GETeh'];
-      var _id = _k.map(function(s) { return s.split('').reverse().join(''); }).join('');
-      frame.src = atob(_p[0]) + atob(_p[1]) + atob(_p[2]) + _id + atob(_p[3]);
+      document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, { passive: false });
+      document.addEventListener('touchmove', function(e) {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
+
+      frame.src = 'https://script.google.com/.../exec';
 
       function dismissSplash() {
         if (isDismissed) return;
@@ -241,12 +320,33 @@
 
       setTimeout(dismissSplash, 3500);
 
+      function detectParentFileShareSupport() {
+        try {
+          if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
+            return false;
+          }
+          var dummy = new File([new Blob(['p'], { type: 'image/png' })], 'p.png', { type: 'image/png' });
+          return Boolean(navigator.canShare({ files: [dummy] }));
+        } catch (e) {
+          return false;
+        }
+      }
+
+      var parentCanShareFiles = detectParentFileShareSupport();
       var pendingShare = null;
       var pendingFile = null;
-      var bar = document.getElementById('ptm-fallback-bar');
+      var backdrop = document.getElementById('ptm-share-backdrop');
+      var sheet = document.getElementById('ptm-share-sheet');
+      var sheetFile = document.getElementById('ptm-sheet-file');
       var btnShare = document.getElementById('ptm-btn-share');
       var btnDl = document.getElementById('ptm-btn-dl');
       var btnClose = document.getElementById('ptm-btn-close');
+
+      function closeFallbackSheet() {
+        backdrop.classList.remove('show');
+        pendingShare = null;
+        pendingFile = null;
+      }
 
       function triggerDownload(file) {
         if (!file) return;
@@ -281,32 +381,54 @@
         document.body.removeChild(ta);
       }
 
-      function showFallback(shareData, firstFile) {
+      function showFallbackSheet(shareData, firstFile) {
         pendingShare = shareData;
         pendingFile = firstFile || null;
-        btnDl.style.display = pendingFile ? 'inline-block' : 'none';
-        bar.classList.add('show');
+        var canShareNow = Boolean(
+          typeof navigator.share === 'function' &&
+          (!shareData.files || (typeof navigator.canShare === 'function' && navigator.canShare({ files: shareData.files })))
+        );
+        btnShare.style.display = canShareNow ? 'inline-flex' : 'none';
+        btnDl.style.display = pendingFile ? 'inline-flex' : 'none';
+        sheetFile.textContent = pendingFile
+          ? (pendingFile.name + '  Peramban memerlukan konfirmasi ketukan untuk membuka menu bagikan.')
+          : 'Ketuk tombol di bawah untuk membuka menu bagikan perangkat.';
+        backdrop.classList.add('show');
       }
+
+      backdrop.addEventListener('click', function(ev) {
+        if (ev.target === backdrop) closeFallbackSheet();
+      });
+      sheet.addEventListener('click', function(ev) {
+        ev.stopPropagation();
+      });
 
       btnShare.addEventListener('click', function() {
         if (!pendingShare) return;
-        navigator.share(pendingShare)
-          .then(function() { bar.classList.remove('show'); })
-          .catch(function() {
-            if (pendingFile) triggerDownload(pendingFile);
+        var dataToShare = pendingShare;
+        var fileBackup = pendingFile;
+        navigator.share(dataToShare)
+          .then(function() {
+            closeFallbackSheet();
+          })
+          .catch(function(err) {
+            if (err && err.name === 'AbortError') {
+              closeFallbackSheet();
+              return;
+            }
+            if (fileBackup) triggerDownload(fileBackup);
+            closeFallbackSheet();
           });
       });
 
       btnDl.addEventListener('click', function() {
         if (pendingFile) {
           triggerDownload(pendingFile);
-          bar.classList.remove('show');
         }
+        closeFallbackSheet();
       });
 
-      btnClose.addEventListener('click', function() {
-        bar.classList.remove('show');
-      });
+      btnClose.addEventListener('click', closeFallbackSheet);
 
       window.addEventListener('message', function(event) {
         var isGoogleScript = event.origin === 'https://script.google.com' ||
@@ -314,6 +436,19 @@
         if (!isGoogleScript || !event.data || !event.data.type) return;
 
         var msg = event.data;
+
+        if (msg.type === 'PTM_PING') {
+          if (event.source && typeof event.source.postMessage === 'function') {
+            event.source.postMessage({
+              type: 'PTM_PARENT_OK',
+              host: window.location.hostname,
+              origin: window.location.origin,
+              nonce: msg.nonce || '',
+              canShareFiles: parentCanShareFiles
+            }, event.origin);
+          }
+          return;
+        }
 
         if (msg.type === 'PTM_READY') {
           dismissSplash();
@@ -351,14 +486,19 @@
             shareData.files = rebuiltFiles;
           }
 
-          if (navigator.share && (!shareData.files || (navigator.canShare && navigator.canShare({ files: shareData.files })))) {
+          var canDirect = Boolean(
+            typeof navigator.share === 'function' &&
+            (!shareData.files || (typeof navigator.canShare === 'function' && navigator.canShare({ files: shareData.files })))
+          );
+
+          if (canDirect) {
             navigator.share(shareData).catch(function(err) {
               if (err && err.name !== 'AbortError') {
-                showFallback(shareData, rebuiltFiles[0]);
+                showFallbackSheet(shareData, rebuiltFiles[0]);
               }
             });
-          } else {
-            showFallback(shareData, rebuiltFiles[0]);
+          } else if (rebuiltFiles[0]) {
+            triggerDownload(rebuiltFiles[0]);
           }
         }
       });
