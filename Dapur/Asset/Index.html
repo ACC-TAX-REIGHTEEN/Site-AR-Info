@@ -1,236 +1,263 @@
 <!DOCTYPE html>
-<html>
+<html lang="id">
 <head>
   <base target="_top">
   <meta charset="utf-8">
   <title>Site AR - PT PRIMA TUNGGAL MANDIRI</title>
-  
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-  <style type="text/tailwindcss">
-    @layer base {
-      img {
-        display: inline-block;
-      }
-    }
-  </style>
-
-  <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-    body { 
-      font-family: 'Inter', sans-serif;
-      min-height: 100vh;
-      min-height: 100dvh;
-    }
-    .bg-navy { background-color: #0b2545; }
-    .text-navy { color: #0b2545; }
-
-    .safe-bottom {
-      padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
-    }
-    .modal-consistent-h {
-      height: 90vh;
-      height: 90dvh;
-      max-height: 90vh;
-      max-height: 90dvh;
-    }
-
-    @keyframes toastSlideIn {
-      from { opacity: 0; transform: translateY(-16px) scale(0.96); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    @keyframes toastSlideOut {
-      from { opacity: 1; transform: translateY(0) scale(1); }
-      to { opacity: 0; transform: translateY(-16px) scale(0.96); }
-    }
-    .toast-enter { animation: toastSlideIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-    .toast-exit { animation: toastSlideOut 0.2s ease-in forwards; }
-
-    .watermark-overlay {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      user-select: none;
-      z-index: 20;
-    }
-
-    .bank-check-box {
-      position: relative;
-      display: inline-block;
-      width: 16px;
-      height: 16px;
-      flex-shrink: 0;
-      border-radius: 4px;
-      border: 1.5px solid #9ca3af;
-      background-color: #ffffff;
-      box-sizing: border-box;
-      transition: background-color 0.15s ease, border-color 0.15s ease;
-    }
-    .bank-check-box.is-checked {
-      background-color: #0b2545;
-      border-color: #0b2545;
-    }
-    .bank-check-box.is-checked.is-locked {
-      background-color: #1e3a5f;
-      border-color: #1e3a5f;
-    }
-    .bank-check-mark {
-      position: absolute;
-      left: 4.5px;
-      top: 1px;
-      width: 5px;
-      height: 9px;
-      border-right: 2px solid #ffffff;
-      border-bottom: 2px solid #ffffff;
-      box-sizing: border-box;
-      transform: rotate(45deg);
-      opacity: 0;
-    }
-    .bank-check-box.is-checked .bank-check-mark {
-      opacity: 1;
-    }
-  </style>
+  <?!= include('Index-css'); ?>
+  <?!= include('Pelunasan-css'); ?>
 </head>
 <body class="bg-gray-100 text-gray-800">
 
-  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[100] flex flex-col gap-2.5 pointer-events-none"></div>
+  <div id="domainGateOverlay" class="fixed inset-0 z-[200] bg-slate-50 flex flex-col items-center justify-center px-4 text-center">
+    <div class="w-full max-w-sm bg-white border border-slate-200 rounded-2xl shadow-xl p-6 space-y-3">
+      <div class="w-12 h-12 rounded-xl bg-navy text-white flex items-center justify-center mx-auto shadow">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h2 id="domainGateTitle" class="text-sm font-bold text-navy">Memverifikasi Domain Resmi...</h2>
+      <p id="domainGateDesc" class="text-xs text-slate-500 leading-relaxed">Memastikan aplikasi berjalan di dalam portal resmi PT PRIMA TUNGGAL MANDIRI.</p>
+      <a id="domainGateLink" href="<?= DEFAULT_REDIRECT_URL ?>" target="_top" class="hidden inline-flex items-center justify-center gap-2 w-full bg-navy hover:bg-blue-950 text-white text-xs font-bold py-2.5 px-4 rounded-xl transition">
+        <span>Buka Portal Resmi</span>
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+      </a>
+    </div>
+  </div>
 
-  <div id="loginSection" class="flex flex-col justify-center items-center min-h-screen px-4">
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[120] flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <div id="loginSection" class="hidden flex flex-col justify-center items-center min-h-screen px-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-gray-100">
       <div class="text-center mb-6">
         <img src="https://raw.githubusercontent.com/ACC-TAX-REIGHTEEN/Site-AR-Info/refs/heads/main/Dapur/Asset/logo-nav.png" alt="Logo" class="h-14 sm:h-16 mx-auto mb-3 object-contain">
-        <h2 class="text-lg sm:text-xl font-bold text-gray-800">Sistem Informasi AR</h2>
+        <h2 class="text-lg sm:text-xl font-bold text-navy">Sistem Informasi AR</h2>
         <p class="text-xs sm:text-sm text-gray-500">PT PRIMA TUNGGAL MANDIRI</p>
       </div>
 
       <form id="loginForm" onsubmit="handleLogin(event)">
         <div class="mb-4">
-          <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1">Pengguna</label>
-          <input type="text" id="inputUser" required class="w-full px-3.5 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan Pengguna">
+          <label for="inputUser" class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1">Pengguna</label>
+          <input type="text" id="inputUser" required autocomplete="username" class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan Pengguna">
         </div>
         <div class="mb-6">
-          <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1">Sandi</label>
-          <input type="password" id="inputPass" required class="w-full px-3.5 py-2 text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan Sandi">
+          <label for="inputPass" class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1">Sandi</label>
+          <input type="password" id="inputPass" required autocomplete="current-password" class="w-full px-3.5 py-2.5 text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan Sandi">
         </div>
-        <div id="loginMsg" class="text-xs sm:text-sm text-red-500 mb-4 text-center hidden"></div>
-        <button type="submit" id="btnLogin" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm transition duration-200 shadow-md">
-          Masuk Sesi
+        <div id="loginMsg" class="text-xs sm:text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2 mb-4 text-center hidden"></div>
+        <button type="submit" id="btnLogin" class="w-full inline-flex items-center justify-center gap-2 bg-navy hover:bg-blue-950 text-white font-semibold py-2.5 rounded-xl text-sm transition duration-200 shadow-md">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+          <span id="btnLoginText">Masuk Sesi</span>
         </button>
       </form>
     </div>
   </div>
 
   <div id="mainSection" class="hidden min-h-screen flex flex-col">
-    <header class="bg-navy text-white shadow-md sticky top-0 z-20">
-      <div class="max-w-7xl mx-auto px-3 py-2.5 sm:px-4 sm:py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-2 gap-y-2">
-        <div class="flex items-center gap-2 shrink-0 order-1">
-          <img src="https://raw.githubusercontent.com/ACC-TAX-REIGHTEEN/Site-AR-Info/refs/heads/main/Dapur/Asset/logo-nav.png" class="h-7 sm:h-8 object-contain bg-white rounded p-1 shrink-0">
-          <span class="font-bold text-sm sm:text-base lg:text-lg tracking-wide hidden sm:inline whitespace-nowrap">PT PRIMA TUNGGAL MANDIRI</span>
-        </div>
 
-        <div id="headerFeatureGroup" class="hidden order-3 lg:order-2 w-full lg:w-auto lg:ml-auto lg:mr-1 items-center gap-1.5 sm:gap-2 pt-2 border-t border-white/10 lg:pt-0 lg:border-t-0">
-          <button id="btnNopelFeature" onclick="openNopelModal()" class="hidden flex-1 lg:flex-none items-center justify-center gap-1 h-8 text-[11px] sm:text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 rounded-lg transition shadow whitespace-nowrap">
-            <span>🆔</span><span>Nopel</span>
-          </button>
-          <button id="btnWatchlistFeature" onclick="openWatchlistModal()" class="hidden flex-1 lg:flex-none items-center justify-center gap-1 h-8 text-[11px] sm:text-xs bg-indigo-500 hover:bg-indigo-600 text-white font-bold px-2.5 rounded-lg transition shadow whitespace-nowrap">
-            <span>📌</span><span>Watchlist</span>
-          </button>
-          <button id="btnSummaryFeature" onclick="openSummaryModal()" class="hidden flex-1 lg:flex-none items-center justify-center gap-1 h-8 text-[11px] sm:text-xs bg-amber-500 hover:bg-amber-600 text-white font-bold px-2.5 rounded-lg transition shadow whitespace-nowrap">
-            <span>📊</span><span>Ringkasan</span>
-          </button>
-        </div>
+    <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 bg-slate-900/55 backdrop-blur-[2px] z-30 hidden lg:hidden transition-opacity"></div>
 
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 order-2 lg:order-3 lg:pl-2 lg:border-l lg:border-white/15">
-          <span id="displayUser" class="inline-flex items-center h-8 max-w-[125px] sm:max-w-[180px] truncate text-[11px] sm:text-xs font-semibold bg-blue-900 px-2.5 rounded-lg border border-blue-700 whitespace-nowrap"></span>
-          <button onclick="openChangePasswordModal()" class="inline-flex items-center justify-center h-8 text-[11px] sm:text-xs font-medium bg-gray-700 hover:bg-gray-600 px-2.5 rounded-lg transition whitespace-nowrap">Sandi</button>
-          <button onclick="handleLogout()" class="inline-flex items-center justify-center h-8 text-[11px] sm:text-xs font-medium bg-red-600 hover:bg-red-700 px-2.5 rounded-lg transition whitespace-nowrap">Keluar</button>
-        </div>
-      </div>
-    </header>
-
-    <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-36 sm:pb-28 flex-grow w-full">
-      <div class="bg-white rounded-2xl shadow-md p-3.5 sm:p-5 mb-4 sm:mb-5 border border-gray-100">
-        <label class="block text-xs sm:text-sm font-bold text-gray-700 mb-2">🔍 Cari & Pilih (No. Pelanggan / Nama Pelanggan / Nama Kontak):</label>
-        
-        <div class="relative">
-          <input type="text" id="searchInput" onkeyup="filterSearchDropdown()" placeholder="Ketik untuk mencari..." class="w-full px-3.5 py-2 text-xs sm:text-sm border rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none mb-2">
-          
-          <div id="searchDropdown" class="max-h-40 sm:max-h-48 overflow-auto border rounded-xl p-2 bg-gray-50 space-y-1">
+    <aside id="sidebarDrawer" class="sidebar-drawer fixed inset-y-0 left-0 w-64 bg-navy text-white z-40 shadow-2xl flex flex-col border-r border-white/10">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="https://raw.githubusercontent.com/ACC-TAX-REIGHTEEN/Site-AR-Info/refs/heads/main/Dapur/Asset/logo-nav.png" alt="Logo" class="h-8 w-8 object-contain bg-white rounded-lg p-1 shrink-0">
+          <div class="min-w-0">
+            <p class="font-bold text-xs tracking-wide truncate">PTM SITE AR</p>
+            <p class="text-[10px] text-blue-200/80 truncate">Portal Informasi Piutang</p>
           </div>
         </div>
-
-        <div class="flex justify-between items-center mt-3 text-[11px] sm:text-xs text-gray-500">
-          <span id="selectedFilterCount">0 entitas terpilih</span>
-          <div>
-            <button onclick="selectAllFilters(true)" class="text-blue-600 hover:underline mr-2 sm:mr-3 font-semibold">Centang Semua</button>
-            <button onclick="selectAllFilters(false)" class="text-red-500 hover:underline font-semibold">Hapus Centang</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-gray-100 mb-4">
-        <div class="p-3.5 sm:p-4 bg-gray-50 border-b flex flex-wrap justify-between items-center gap-2">
-          <div>
-            <h3 class="font-bold text-xs sm:text-sm text-gray-700">Daftar Piutang / AR</h3>
-            <p id="displayWaktuPembaruan" class="text-[10px] sm:text-xs text-gray-500 font-medium mt-0.5">Pembaruan Data: Memuat...</p>
-          </div>
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <button onclick="forceRefreshAllData()" id="btnForceRefresh" class="text-[11px] sm:text-xs bg-amber-100 text-amber-800 hover:bg-amber-200 font-semibold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg transition inline-flex items-center gap-1">
-              <span>🔄</span><span>Segarkan</span>
-            </button>
-            <button onclick="toggleSelectAllRows()" id="btnSelectAllRows" class="text-[11px] sm:text-xs bg-blue-100 text-blue-700 hover:bg-blue-200 font-semibold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg">Pilih Semua Data</button>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-center text-gray-600">
-            <thead class="text-[11px] uppercase bg-navy text-white sticky top-0">
-              <tr>
-                <th class="p-2.5 sm:p-3 text-center"><input type="checkbox" id="headerCheckbox" class="cursor-pointer" onchange="toggleSelectAllRows(this.checked)"></th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">No. Faktur</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Tgl Faktur</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Jatuh Tempo</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nilai Faktur</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Sisa Piutang</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Umur JT</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nama Pelanggan</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nama Penjual</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nama Kontak</th>
-                <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Tanggal JT</th>
-              </tr>
-            </thead>
-            <tbody id="arTableBody">
-              <tr><td colspan="11" class="text-center py-8 text-gray-400">Memuat data...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </main>
-
-    <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl px-3 pt-2 sm:p-3.5 safe-bottom z-10">
-      <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-1.5 sm:gap-4">
-        <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-3 text-[11px] sm:text-sm font-semibold w-full md:w-auto">
-          <div class="bg-blue-50 text-blue-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-blue-200 text-center sm:text-left leading-tight">
-            <span class="text-gray-500 block text-[10px] sm:hidden">Nilai Faktur</span>
-            Total Nilai: <span id="sumNilaiFaktur" class="font-bold block sm:inline">Rp 0</span>
-          </div>
-          <div class="bg-amber-50 text-amber-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-amber-200 text-center sm:text-left leading-tight">
-            <span class="text-gray-500 block text-[10px] sm:hidden">Sisa Piutang</span>
-            Total Sisa: <span id="sumSisaPiutang" class="font-bold block sm:inline">Rp 0</span>
-          </div>
-          <div id="mainTotalJTContainer" class="col-span-2 sm:col-span-1 bg-red-50 text-red-900 px-2.5 py-1 sm:px-3 sm:py-2 rounded-xl border border-red-200 text-center sm:text-left leading-tight">
-            Total Piutang JT: <span id="sumPiutangJT" class="font-bold">-</span>
-          </div>
-        </div>
-
-        <button onclick="openPreviewModal()" id="btnPreview" class="w-full md:w-auto bg-green-600 hover:bg-green-700 text-white px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition">
-          Preview Pilihan Data
+        <button type="button" onclick="closeSidebar()" class="p-1.5 rounded-lg text-blue-200 hover:text-white hover:bg-white/10 transition" aria-label="Tutup Menu">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
+
+      <div class="px-4 py-3 border-b border-white/10 bg-white/5">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-full bg-blue-800/80 border border-blue-500/40 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-blue-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <div class="min-w-0">
+            <p class="text-[10px] uppercase tracking-wider text-blue-200/75 font-semibold">Akun Aktif</p>
+            <p id="sidebarUserDisplay" class="text-xs font-bold text-white truncate">-</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="flex-grow overflow-y-auto px-3 py-4 space-y-1.5">
+        <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-200/60 mb-1">Ruang Kerja Utama</p>
+
+        <button type="button" id="navBtnPiutang" onclick="switchMainView('ar')" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left bg-white/15 text-white">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+          <span>Daftar Piutang (AR)</span>
+        </button>
+
+        <button type="button" id="navBtnPelunasan" onclick="switchMainView('pelunasan')" class="hidden w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left text-blue-100 hover:bg-white/10">
+          <span class="flex items-center gap-3">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+            <span>Riwayat Pelunasan</span>
+          </span>
+          <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">Baru</span>
+        </button>
+
+        <div id="sidebarToolsGroup" class="hidden pt-4 space-y-1.5">
+          <p class="px-2.5 text-[10px] font-bold uppercase tracking-wider text-blue-200/60 mb-1">Alat Bantu &amp; Analisis</p>
+
+          <button type="button" id="btnNopelFeature" onclick="closeSidebar(); openNopelModal();" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-blue-100 hover:bg-white/10 transition text-left">
+            <svg class="w-4 h-4 shrink-0 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><line x1="7" x2="11" y1="15" y2="15"/><line x1="7" x2="17" y1="11" y2="11"/></svg>
+            <span>Cari Nomor Pelanggan</span>
+          </button>
+
+          <button type="button" id="btnWatchlistFeature" onclick="closeSidebar(); openWatchlistModal();" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-blue-100 hover:bg-white/10 transition text-left">
+            <svg class="w-4 h-4 shrink-0 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+            <span>Watchlist Pantauan</span>
+          </button>
+
+          <button type="button" id="btnSummaryFeature" onclick="closeSidebar(); openSummaryModal();" class="hidden w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-blue-100 hover:bg-white/10 transition text-left">
+            <svg class="w-4 h-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            <span>Ringkasan Analisis</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="p-3 border-t border-white/10 space-y-1.5 bg-black/15">
+        <button type="button" onclick="closeSidebar(); openChangePasswordModal();" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-blue-100 hover:bg-white/10 transition text-left">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <span>Ubah Kata Sandi</span>
+        </button>
+        <button type="button" onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:bg-rose-600/30 transition text-left">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span>Keluar Sesi</span>
+        </button>
+      </div>
+    </aside>
+
+    <div id="appShell" class="min-h-screen flex flex-col flex-grow w-full">
+
+      <header class="bg-navy text-white shadow-md sticky top-0 z-20">
+        <div class="max-w-7xl mx-auto px-3 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+            <button type="button" id="btnSidebarToggle" onclick="toggleSidebar()" class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white transition shrink-0" aria-label="Buka Menu Navigasi" title="Menu Navigasi">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+            </button>
+            <img src="https://raw.githubusercontent.com/ACC-TAX-REIGHTEEN/Site-AR-Info/refs/heads/main/Dapur/Asset/logo-nav.png" alt="Logo" class="h-7 sm:h-8 object-contain bg-white rounded p-1 shrink-0">
+            <div class="min-w-0">
+              <span class="font-bold text-xs sm:text-base tracking-wide block truncate">PT PRIMA TUNGGAL MANDIRI</span>
+              <span id="headerActiveViewSubtitle" class="text-[10px] sm:text-[11px] text-blue-200 font-medium block leading-tight">Daftar Piutang / AR</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <span id="displayUser" class="inline-flex items-center gap-1.5 h-8 max-w-[125px] sm:max-w-[190px] text-[11px] sm:text-xs font-semibold bg-blue-900/90 px-2.5 rounded-lg border border-blue-700/80 whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 shrink-0 text-blue-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span id="displayUserText" class="truncate">-</span>
+            </span>
+            <button type="button" onclick="handleLogout()" class="hidden sm:inline-flex items-center justify-center gap-1.5 h-8 text-xs font-medium bg-red-600 hover:bg-red-700 px-2.5 rounded-lg transition whitespace-nowrap" title="Keluar Sesi">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <section id="arWorkspaceSection" onclick="autoCloseSidebarOnDesktopClick()" class="flex-grow flex flex-col w-full">
+        <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-36 sm:pb-28 flex-grow w-full">
+          <div class="bg-white rounded-2xl shadow-md p-3.5 sm:p-5 mb-4 sm:mb-5 border border-gray-100">
+            <label for="searchInput" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-gray-700 mb-2">
+              <svg class="w-4 h-4 text-navy shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Cari &amp; Pilih (No. Pelanggan / Nama Pelanggan / Nama Kontak):</span>
+            </label>
+
+            <div class="relative">
+              <input type="text" id="searchInput" onkeyup="filterSearchDropdown()" placeholder="Ketik untuk mencari..." class="w-full px-3.5 py-2 text-xs sm:text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none mb-2">
+              <div id="searchDropdown" class="max-h-40 sm:max-h-48 overflow-auto border border-gray-200 rounded-xl p-2 bg-gray-50 space-y-1"></div>
+            </div>
+
+            <div class="flex flex-wrap justify-between items-center mt-3 text-[11px] sm:text-xs text-gray-500 gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="selectedFilterCount">0 entitas terpilih</span>
+                <button type="button" id="btnArToPelunasanShortcut" onclick="openPelunasanFromARSelection()" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold text-[11px] transition">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  <span id="btnArToPelunasanShortcutText">Cek Pelunasan Pelanggan Ini</span>
+                </button>
+              </div>
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="selectAllFilters(true)" class="text-blue-600 hover:underline font-semibold">Centang Semua</button>
+                <button type="button" onclick="selectAllFilters(false)" class="text-red-500 hover:underline font-semibold">Hapus Centang</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-gray-100 mb-4">
+            <div class="p-3.5 sm:p-4 bg-gray-50 border-b flex flex-wrap justify-between items-center gap-2">
+              <div>
+                <h3 class="font-bold text-xs sm:text-sm text-gray-800">Daftar Piutang / AR</h3>
+                <p id="displayWaktuPembaruan" class="text-[10px] sm:text-xs text-gray-500 font-medium mt-0.5">Pembaruan Data: Memuat...</p>
+              </div>
+              <div class="flex items-center gap-1.5 sm:gap-2">
+                <button type="button" onclick="forceRefreshAllData()" id="btnForceRefresh" class="text-[11px] sm:text-xs bg-amber-100 text-amber-900 hover:bg-amber-200 font-semibold px-2.5 py-1.5 sm:px-3 rounded-lg transition inline-flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                  <span id="btnForceRefreshText">Segarkan</span>
+                </button>
+                <button type="button" onclick="toggleSelectAllRows()" id="btnSelectAllRows" class="text-[11px] sm:text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 font-semibold px-2.5 py-1.5 sm:px-3 rounded-lg transition">Pilih Semua Data</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-center text-gray-600">
+                <thead class="text-[11px] uppercase bg-navy text-white sticky top-0">
+                  <tr>
+                    <th class="p-2.5 sm:p-3 text-center"><input type="checkbox" id="headerCheckbox" class="cursor-pointer rounded" onchange="toggleSelectAllRows(this.checked)"></th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">No. Faktur</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Tgl Faktur</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Jatuh Tempo</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nilai Faktur</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Sisa Piutang</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Umur JT</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nama Pelanggan</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nama Penjual</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Nama Kontak</th>
+                    <th class="p-2.5 sm:p-3 text-center whitespace-nowrap">Tanggal JT</th>
+                  </tr>
+                </thead>
+                <tbody id="arTableBody">
+                  <tr><td colspan="11" class="text-center py-8 text-gray-400">Memuat data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </main>
+
+        <div class="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-gray-200 shadow-2xl px-3 pt-2 sm:p-3.5 safe-bottom z-10">
+          <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-1.5 sm:gap-4">
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-3 text-[11px] sm:text-sm font-semibold w-full md:w-auto">
+              <div class="bg-blue-50 text-blue-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-blue-200 text-center sm:text-left leading-tight">
+                <span class="text-gray-500 block text-[10px] sm:hidden">Nilai Faktur</span>
+                Total Nilai: <span id="sumNilaiFaktur" class="font-bold block sm:inline">Rp 0</span>
+              </div>
+              <div class="bg-amber-50 text-amber-900 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl border border-amber-200 text-center sm:text-left leading-tight">
+                <span class="text-gray-500 block text-[10px] sm:hidden">Sisa Piutang</span>
+                Total Sisa: <span id="sumSisaPiutang" class="font-bold block sm:inline">Rp 0</span>
+              </div>
+              <div id="mainTotalJTContainer" class="col-span-2 sm:col-span-1 bg-red-50 text-red-900 px-2.5 py-1 sm:px-3 sm:py-2 rounded-xl border border-red-200 text-center sm:text-left leading-tight">
+                Total Piutang JT: <span id="sumPiutangJT" class="font-bold">-</span>
+              </div>
+            </div>
+
+            <button type="button" onclick="openPreviewModal()" id="btnPreview" class="w-full md:w-auto inline-flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-5 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-md transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Preview Pilihan Data</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <div id="pelunasanWrapperClickGuard" onclick="autoCloseSidebarOnDesktopClick()" class="contents">
+        <?!= include('Pelunasan'); ?>
+      </div>
+
     </div>
   </div>
 
@@ -238,24 +265,26 @@
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl modal-consistent-h flex flex-col overflow-hidden relative">
       <div class="p-3.5 sm:p-4 bg-navy text-white flex justify-between items-center shrink-0">
         <div>
-          <h3 class="font-bold text-sm sm:text-lg flex items-center gap-1.5">
-            🆔 Pencarian Nomor Pelanggan (Nopel)
+          <h3 class="font-bold text-sm sm:text-lg flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="14" x="3" y="5" rx="2"/><line x1="7" x2="11" y1="15" y2="15"/><line x1="7" x2="17" y1="11" y2="11"/></svg>
+            <span>Pencarian Nomor Pelanggan (Nopel)</span>
           </h3>
           <p id="nopelWaktuPembaruan" class="text-[10px] sm:text-xs text-blue-200 mt-0.5">Waktu Pembaruan: -</p>
         </div>
-        <button onclick="closeNopelModal()" class="text-white hover:text-gray-300 text-2xl font-bold leading-none">&times;</button>
+        <button type="button" onclick="closeNopelModal()" class="text-white hover:text-gray-300 p-1 rounded-lg" aria-label="Tutup">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
       <div class="p-3 sm:p-5 overflow-y-auto flex-grow space-y-4">
         <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3.5 sm:p-4 shadow-sm">
-          <label for="nopelSearchInput" class="block text-xs sm:text-sm font-bold text-navy mb-2">
-            🔍 Cari Pelanggan (No. Pelanggan. / Nama Pelanggan / Nama Kontak):
+          <label for="nopelSearchInput" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-navy mb-2">
+            <svg class="w-4 h-4 text-emerald-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Cari Pelanggan (No. Pelanggan / Nama Pelanggan / Nama Kontak):</span>
           </label>
           <div class="flex gap-2">
             <input type="text" id="nopelSearchInput" oninput="handleNopelSearchInput()" placeholder="Ketik No. Pelanggan, Nama Pelanggan, atau Nama Kontak..." class="w-full px-3.5 py-2 text-xs sm:text-sm bg-white border border-emerald-300 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-            <button type="button" onclick="clearNopelSearch()" class="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold rounded-xl transition shrink-0">
-              Reset
-            </button>
+            <button type="button" onclick="clearNopelSearch()" class="px-3 py-2 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-semibold rounded-xl transition shrink-0">Reset</button>
           </div>
           <div class="flex justify-between items-center mt-2 text-[11px] sm:text-xs text-gray-600">
             <span id="nopelSearchStatus">Silakan ketik kata kunci untuk menampilkan data.</span>
@@ -264,19 +293,15 @@
 
         <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
           <div class="p-3 sm:p-3.5 bg-gray-50 border-b flex flex-wrap justify-between items-center gap-2">
-            <h4 class="font-bold text-xs sm:text-sm text-navy">
-              📋 Hasil Pencarian Data Pelanggan
-            </h4>
-            <span id="nopelResultBadge" class="text-[11px] sm:text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">
-              0 ditampilkan
-            </span>
+            <h4 class="font-bold text-xs sm:text-sm text-navy">Hasil Pencarian Data Pelanggan</h4>
+            <span id="nopelResultBadge" class="text-[11px] sm:text-xs bg-emerald-100 text-emerald-800 px-2.5 py-0.5 rounded-full font-bold">0 ditampilkan</span>
           </div>
 
           <div class="overflow-x-auto max-h-96 overflow-y-auto">
             <table class="w-full text-[11px] sm:text-xs text-center border-collapse">
               <thead class="bg-navy text-white sticky top-0 uppercase text-[10px] sm:text-[11px] z-10">
                 <tr>
-                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">No. Pelanggan.</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">No. Pelanggan</th>
                   <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Pelanggan</th>
                   <th class="p-2.5 border border-blue-900 whitespace-nowrap">Telepon</th>
                   <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Kontak</th>
@@ -285,11 +310,7 @@
                 </tr>
               </thead>
               <tbody id="nopelTableBody" class="divide-y divide-gray-200 text-gray-700">
-                <tr>
-                  <td colspan="6" class="p-8 text-center text-gray-400">
-                    Silakan ketik No. Pelanggan., Nama Pelanggan, atau Nama Kontak pada kolom pencarian di atas untuk menampilkan data.
-                  </td>
-                </tr>
+                <tr><td colspan="6" class="p-8 text-center text-gray-400">Ketik kata kunci pencarian di atas untuk menampilkan data.</td></tr>
               </tbody>
             </table>
           </div>
@@ -297,7 +318,7 @@
       </div>
 
       <div class="p-3 sm:p-4 bg-gray-100 border-t flex justify-end shrink-0">
-        <button onclick="closeNopelModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold rounded-xl shadow">Tutup</button>
+        <button type="button" onclick="closeNopelModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold rounded-xl shadow">Tutup</button>
       </div>
     </div>
   </div>
@@ -307,109 +328,105 @@
       <div class="p-3.5 sm:p-4 bg-navy text-white flex justify-between items-center shrink-0">
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h3 class="font-bold text-sm sm:text-lg flex items-center gap-1.5">
-              📌 Daftar Pantauan Piutang (Watchlist)
+            <h3 class="font-bold text-sm sm:text-lg flex items-center gap-2">
+              <svg class="w-5 h-5 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+              <span>Daftar Pantauan Piutang (Watchlist)</span>
             </h3>
-            <span id="watchlistCloudStatusBadge" class="text-[10px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">
-              ☁️ Cloud Sync Aktif
-            </span>
+            <span id="watchlistCloudStatusBadge" class="text-[10px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">Cloud Sync Aktif</span>
           </div>
-          <p class="text-[10px] sm:text-xs text-blue-200 mt-0.5">Disortir otomatis berdasarkan No. Faktur terlama & tersinkron otomatis antar-perangkat</p>
+          <p class="text-[10px] sm:text-xs text-blue-200 mt-0.5">Disortir otomatis berdasarkan No. Faktur terlama &amp; tersinkron antar-perangkat</p>
         </div>
-        <button onclick="closeWatchlistModal()" class="text-white hover:text-gray-300 text-2xl font-bold leading-none">&times;</button>
+        <button type="button" onclick="closeWatchlistModal()" class="text-white hover:text-gray-300 p-1 rounded-lg" aria-label="Tutup">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
       <div class="p-3 sm:p-5 overflow-y-auto flex-grow space-y-4">
-        <div id="watchlistContent" class="space-y-4">
-          <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 sm:p-4 shadow-sm">
-            <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-              <button type="button" onclick="toggleWatchlistSelectorPanel()" class="text-xs sm:text-sm font-bold text-navy flex items-center gap-1.5 hover:underline">
-                <span id="watchlistSelectorToggleIcon">▼</span>
-                <span>🔍 Pilih / Tandai Pelanggan Watchlist</span>
-                <span id="watchlistSelectedBadge" class="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded-full">0 dipilih</span>
+        <div class="bg-indigo-50/70 border border-indigo-200 rounded-2xl p-3 sm:p-4 shadow-sm">
+          <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
+            <button type="button" onclick="toggleWatchlistSelectorPanel()" class="text-xs sm:text-sm font-bold text-navy flex items-center gap-1.5 hover:underline">
+              <svg id="watchlistSelectorToggleSvg" class="w-4 h-4 rotate-90 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              <span>Pilih / Tandai Pelanggan Watchlist</span>
+              <span id="watchlistSelectedBadge" class="bg-indigo-600 text-white text-[10px] px-2 py-0.5 rounded-full">0 dipilih</span>
+            </button>
+
+            <div class="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
+              <button type="button" onclick="forceSyncWatchlistToCloud()" class="h-8 text-[11px] sm:text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-2.5 rounded-lg shadow-sm transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                <span>Sync</span>
               </button>
-
-              <div class="w-full sm:w-auto grid grid-cols-3 sm:flex items-center gap-1.5 sm:gap-2">
-                <button type="button" onclick="forceSyncWatchlistToCloud()" class="h-8 text-[11px] sm:text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-2.5 rounded-lg shadow-sm transition inline-flex items-center justify-center gap-1 whitespace-nowrap" title="Sinkronkan ke Cloud sekarang">
-                  ☁️ Sync Cloud
-                </button>
-                <button type="button" onclick="exportWatchlistData()" class="h-8 text-[11px] sm:text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 rounded-lg shadow-sm transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
-                  📤 Export
-                </button>
-                <button type="button" onclick="triggerImportWatchlist()" class="h-8 text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold px-2.5 rounded-lg shadow-sm transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
-                  📥 Import
-                </button>
-                <input type="file" id="watchlistImportFileInput" accept=".json,application/json" class="hidden" onchange="importWatchlistData(event)">
-              </div>
-            </div>
-
-            <div id="watchlistSelectorBody" class="space-y-2">
-              <input type="text" id="watchlistSearchInput" onkeyup="filterWatchlistDropdown()" placeholder="Ketik No. Pelanggan / Nama Pelanggan / Nama Kontak..." class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-              
-              <div id="watchlistDropdown" class="max-h-36 sm:max-h-44 overflow-auto border border-indigo-100 rounded-xl p-2 bg-white space-y-1">
-              </div>
-
-              <div class="flex flex-wrap justify-between items-center text-[11px] sm:text-xs text-gray-600 pt-1 gap-2">
-                <span id="watchlistEntityCountInfo">0 dari 0 entitas ditandai</span>
-                <div class="space-x-2">
-                  <button type="button" onclick="selectAllWatchlistEntities(true)" class="text-indigo-600 hover:underline font-semibold">Tandai Semua</button>
-                  <span class="text-gray-300">|</span>
-                  <button type="button" onclick="selectAllWatchlistEntities(false)" class="text-red-500 hover:underline font-semibold">Bersihkan Watchlist</button>
-                </div>
-              </div>
+              <button type="button" onclick="exportWatchlistData()" class="h-8 text-[11px] sm:text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-2.5 rounded-lg shadow-sm transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                <span>Export</span>
+              </button>
+              <button type="button" onclick="triggerImportWatchlist()" class="h-8 text-[11px] sm:text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold px-2.5 rounded-lg shadow-sm transition inline-flex items-center justify-center gap-1 whitespace-nowrap">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                <span>Import</span>
+              </button>
+              <input type="file" id="watchlistImportFileInput" accept=".json,application/json" class="hidden" onchange="importWatchlistData(event)">
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 sm:gap-4 text-center">
-            <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 sm:p-3">
-              <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Total Faktur</span>
-              <span id="wlTotalFaktur" class="font-bold text-xs sm:text-base text-navy">0 lembar</span>
-            </div>
-            <div class="bg-blue-50 border border-blue-200 rounded-xl p-2 sm:p-3">
-              <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Total Nilai Faktur</span>
-              <span id="wlTotalNilai" class="font-bold text-xs sm:text-base text-blue-900">Rp 0</span>
-            </div>
-            <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 sm:p-3">
-              <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Total Sisa Piutang</span>
-              <span id="wlTotalSisa" class="font-bold text-xs sm:text-base text-amber-900">Rp 0</span>
+          <div id="watchlistSelectorBody" class="space-y-2">
+            <input type="text" id="watchlistSearchInput" onkeyup="filterWatchlistDropdown()" placeholder="Ketik No. Pelanggan / Nama Pelanggan / Nama Kontak..." class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-indigo-200 rounded-xl focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            <div id="watchlistDropdown" class="max-h-36 sm:max-h-44 overflow-auto border border-indigo-100 rounded-xl p-2 bg-white space-y-1"></div>
+            <div class="flex flex-wrap justify-between items-center text-[11px] sm:text-xs text-gray-600 pt-1 gap-2">
+              <span id="watchlistEntityCountInfo">0 dari 0 entitas ditandai</span>
+              <div class="space-x-2">
+                <button type="button" onclick="selectAllWatchlistEntities(true)" class="text-indigo-600 hover:underline font-semibold">Tandai Semua</button>
+                <span class="text-gray-300">|</span>
+                <button type="button" onclick="selectAllWatchlistEntities(false)" class="text-red-500 hover:underline font-semibold">Bersihkan Watchlist</button>
+              </div>
             </div>
           </div>
+        </div>
 
-          <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-            <div class="p-3 sm:p-3.5 bg-gray-50 border-b flex flex-wrap justify-between items-center gap-2">
-              <h4 class="font-bold text-xs sm:text-sm text-navy">
-                📋 Daftar Faktur Terpantau (Urut No. Faktur Terlama)
-              </h4>
-              <span class="text-[10px] sm:text-xs text-gray-500 italic">Geser tabel ke kanan/kiri untuk melihat seluruh kolom &rarr;</span>
-            </div>
+        <div class="grid grid-cols-3 gap-2 sm:gap-4 text-center">
+          <div class="bg-gray-50 border border-gray-200 rounded-xl p-2 sm:p-3">
+            <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Total Faktur</span>
+            <span id="wlTotalFaktur" class="font-bold text-xs sm:text-base text-navy">0 lembar</span>
+          </div>
+          <div class="bg-blue-50 border border-blue-200 rounded-xl p-2 sm:p-3">
+            <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Total Nilai Faktur</span>
+            <span id="wlTotalNilai" class="font-bold text-xs sm:text-base text-blue-900">Rp 0</span>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-2 sm:p-3">
+            <span class="block text-[10px] sm:text-xs text-gray-500 font-medium">Total Sisa Piutang</span>
+            <span id="wlTotalSisa" class="font-bold text-xs sm:text-base text-amber-900">Rp 0</span>
+          </div>
+        </div>
 
-            <div class="overflow-x-auto max-h-80 sm:max-h-96 overflow-y-auto">
-              <table class="w-full text-[11px] sm:text-xs text-center border-collapse">
-                <thead class="bg-navy text-white sticky top-0 uppercase text-[10px] sm:text-[11px] z-10">
-                  <tr>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">No. Faktur ▲</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Tgl Faktur</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Jatuh Tempo</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nilai Faktur</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Sisa Piutang</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Umur JT</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">No. Pelanggan</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Pelanggan</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Penjual</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Kontak</th>
-                    <th class="p-2.5 border border-blue-900 whitespace-nowrap">Tanggal JT</th>
-                  </tr>
-                </thead>
-                <tbody id="watchlistTableBody" class="divide-y divide-gray-200 text-gray-700">
-                </tbody>
-              </table>
-            </div>
+        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+          <div class="p-3 sm:p-3.5 bg-gray-50 border-b flex flex-wrap justify-between items-center gap-2">
+            <h4 class="font-bold text-xs sm:text-sm text-navy">Daftar Faktur Terpantau (Urut No. Faktur Terlama)</h4>
+            <span class="text-[10px] sm:text-xs text-gray-500 italic">Geser tabel ke kanan/kiri untuk melihat seluruh kolom</span>
+          </div>
+
+          <div class="overflow-x-auto max-h-80 sm:max-h-96 overflow-y-auto">
+            <table class="w-full text-[11px] sm:text-xs text-center border-collapse">
+              <thead class="bg-navy text-white sticky top-0 uppercase text-[10px] sm:text-[11px] z-10">
+                <tr>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">No. Faktur</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Tgl Faktur</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Jatuh Tempo</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nilai Faktur</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Sisa Piutang</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Umur JT</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">No. Pelanggan</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Pelanggan</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Penjual</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Nama Kontak</th>
+                  <th class="p-2.5 border border-blue-900 whitespace-nowrap">Tanggal JT</th>
+                </tr>
+              </thead>
+              <tbody id="watchlistTableBody" class="divide-y divide-gray-200 text-gray-700"></tbody>
+            </table>
           </div>
         </div>
       </div>
 
       <div class="p-3 sm:p-4 bg-gray-100 border-t flex justify-end shrink-0">
-        <button onclick="closeWatchlistModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold rounded-xl shadow">Tutup</button>
+        <button type="button" onclick="closeWatchlistModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold rounded-xl shadow">Tutup</button>
       </div>
     </div>
   </div>
@@ -418,104 +435,90 @@
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl modal-consistent-h flex flex-col overflow-hidden relative">
       <div class="p-3.5 sm:p-4 bg-navy text-white flex justify-between items-center shrink-0">
         <h3 class="font-bold text-sm sm:text-lg flex items-center gap-2">
-          📊 Ringkasan Analisis Piutang
+          <svg class="w-5 h-5 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+          <span>Ringkasan Analisis Piutang</span>
         </h3>
-        <button onclick="closeSummaryModal()" class="text-white hover:text-gray-300 text-2xl font-bold">&times;</button>
+        <button type="button" onclick="closeSummaryModal()" class="text-white hover:text-gray-300 p-1 rounded-lg" aria-label="Tutup">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
       <div class="flex border-b bg-gray-100 text-xs sm:text-sm font-bold overflow-x-auto shrink-0 sticky top-0 z-10 shadow-sm">
-        <button id="tabBtn1" onclick="switchSummaryTab(1)" class="flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-blue-600 text-blue-600 bg-white transition whitespace-nowrap">
-          📋 Fitur 1: Umur JT Asli Accurate
-        </button>
-        <button id="tabBtn2" onclick="switchSummaryTab(2)" class="flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy transition whitespace-nowrap">
-          📈 Fitur 2: Hitungan Tgl Faktur - Hari Ini
-        </button>
+        <button type="button" id="tabBtn1" onclick="switchSummaryTab(1)" class="flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-blue-600 text-blue-600 bg-white transition whitespace-nowrap">Fitur 1: Umur JT Asli Accurate</button>
+        <button type="button" id="tabBtn2" onclick="switchSummaryTab(2)" class="flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy transition whitespace-nowrap">Fitur 2: Hitungan Tgl Faktur - Hari Ini</button>
       </div>
 
       <div class="p-3.5 sm:p-6 overflow-y-auto flex-grow space-y-5">
-        <div id="summaryContent" class="space-y-5">
-          <div id="penjualSummaryFilterBox" class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
-            <div class="flex flex-wrap items-center space-x-2 gap-y-1">
-              <label for="selectPenjualSummary" class="text-xs sm:text-sm font-bold text-navy whitespace-nowrap">👤 Filter Nama Penjual:</label>
-              <select id="selectPenjualSummary" onchange="handlePenjualFilterChange(this.value)" class="text-xs sm:text-sm bg-white border border-blue-300 rounded-xl px-3 py-1.5 font-semibold text-gray-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <option value="">-- Semua Penjual (Semua Data) --</option>
-              </select>
-            </div>
-            <span id="penjualSummaryInfo" class="text-[11px] sm:text-xs text-blue-900 font-medium italic">
-              Menampilkan semua data penjual.
-            </span>
+        <div id="penjualSummaryFilterBox" class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm">
+          <div class="flex flex-wrap items-center space-x-2 gap-y-1">
+            <label for="selectPenjualSummary" class="text-xs sm:text-sm font-bold text-navy whitespace-nowrap">Filter Nama Penjual:</label>
+            <select id="selectPenjualSummary" onchange="handlePenjualFilterChange(this.value)" class="text-xs sm:text-sm bg-white border border-blue-300 rounded-xl px-3 py-1.5 font-semibold text-gray-700 focus:ring-2 focus:ring-blue-500 focus:outline-none">
+              <option value="">-- Semua Penjual (Semua Data) --</option>
+            </select>
           </div>
+          <span id="penjualSummaryInfo" class="text-[11px] sm:text-xs text-blue-900 font-medium italic">Menampilkan semua data penjual.</span>
+        </div>
 
-          <div class="bg-gray-50 rounded-2xl p-3.5 sm:p-5 border border-gray-200">
-            <h4 id="summarySectionTitle" class="font-bold text-gray-800 text-xs sm:text-base mb-3 sm:mb-4 border-b pb-2 text-navy">
-              Analisis Rentang Umur
-            </h4>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
-              <div class="overflow-x-auto">
-                <table class="w-full text-xs text-left border-collapse border border-gray-300 bg-white shadow-sm rounded-lg">
-                  <thead>
-                    <tr class="bg-navy text-white text-center uppercase text-[11px]">
-                      <th class="p-2 border border-gray-300">Kategori Umur</th>
-                      <th class="p-2 border border-gray-300">Jml Faktur</th>
-                      <th class="p-2 border border-gray-300">Total Sisa Piutang</th>
-                    </tr>
-                  </thead>
-                  <tbody id="summaryBucketTbody" class="text-center font-medium">
-                  </tbody>
-                  <tfoot>
-                    <tr class="bg-blue-100 font-bold text-navy text-center">
-                      <td class="p-2 border border-gray-300">TOTAL KESELURUHAN</td>
-                      <td class="p-2 border border-gray-300" id="sumTotalBucketFaktur">0</td>
-                      <td class="p-2 border border-gray-300" id="sumTotalBucketPiutang">Rp 0</td>
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
-
-              <div class="flex flex-col items-center justify-center p-2 bg-white rounded-xl shadow-sm border border-gray-200 min-h-[200px]">
-                <h5 class="text-xs font-bold text-gray-600 mb-2">Komposisi Piutang Berdasarkan Umur</h5>
-                <div class="w-full max-w-[240px] sm:max-w-[260px]">
-                  <canvas id="summaryPieChart"></canvas>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200 shadow-sm">
-            <div class="flex justify-between items-center mb-3">
-              <h4 id="detailSectionTitle" class="font-bold text-gray-800 text-xs sm:text-sm text-navy">
-                Daftar Detail Piutang
-              </h4>
-              <span id="detailCountBadge" class="text-[11px] sm:text-xs bg-blue-100 text-blue-800 px-2.5 py-0.5 sm:py-1 rounded-full font-bold">0 faktur</span>
-            </div>
-
-            <div class="overflow-x-auto max-h-72 sm:max-h-80 overflow-y-auto border rounded-xl">
-              <table class="w-full text-[11px] text-center border-collapse">
-                <thead class="bg-navy text-white sticky top-0 uppercase text-[10px]">
-                  <tr>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Umur</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">No. Pelanggan</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Nama Pelanggan</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">No. Faktur</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Tgl Faktur</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Jatuh Tempo</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Nilai Faktur</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Sisa Piutang</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Nama Penjual</th>
-                    <th class="p-2 border border-blue-900 whitespace-nowrap">Nama Kontak</th>
+        <div class="bg-gray-50 rounded-2xl p-3.5 sm:p-5 border border-gray-200">
+          <h4 id="summarySectionTitle" class="font-bold text-gray-800 text-xs sm:text-base mb-3 sm:mb-4 border-b pb-2 text-navy">Analisis Rentang Umur</h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 items-center">
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse border border-gray-300 bg-white shadow-sm rounded-lg">
+                <thead>
+                  <tr class="bg-navy text-white text-center uppercase text-[11px]">
+                    <th class="p-2 border border-gray-300">Kategori Umur</th>
+                    <th class="p-2 border border-gray-300">Jml Faktur</th>
+                    <th class="p-2 border border-gray-300">Total Sisa Piutang</th>
                   </tr>
                 </thead>
-                <tbody id="summaryDetailTbody" class="divide-y divide-gray-200">
-                </tbody>
+                <tbody id="summaryBucketTbody" class="text-center font-medium"></tbody>
+                <tfoot>
+                  <tr class="bg-blue-100 font-bold text-navy text-center">
+                    <td class="p-2 border border-gray-300">TOTAL KESELURUHAN</td>
+                    <td class="p-2 border border-gray-300" id="sumTotalBucketFaktur">0</td>
+                    <td class="p-2 border border-gray-300" id="sumTotalBucketPiutang">Rp 0</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
+            <div class="flex flex-col items-center justify-center p-2 bg-white rounded-xl shadow-sm border border-gray-200 min-h-[200px]">
+              <h5 class="text-xs font-bold text-gray-600 mb-2">Komposisi Piutang Berdasarkan Umur</h5>
+              <div class="w-full max-w-[240px] sm:max-w-[260px]">
+                <canvas id="summaryPieChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 sm:p-4 border border-gray-200 shadow-sm">
+          <div class="flex justify-between items-center mb-3">
+            <h4 id="detailSectionTitle" class="font-bold text-gray-800 text-xs sm:text-sm text-navy">Daftar Detail Piutang</h4>
+            <span id="detailCountBadge" class="text-[11px] sm:text-xs bg-blue-100 text-blue-800 px-2.5 py-0.5 sm:py-1 rounded-full font-bold">0 faktur</span>
+          </div>
+          <div class="overflow-x-auto max-h-72 sm:max-h-80 overflow-y-auto border rounded-xl">
+            <table class="w-full text-[11px] text-center border-collapse">
+              <thead class="bg-navy text-white sticky top-0 uppercase text-[10px]">
+                <tr>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Umur</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">No. Pelanggan</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Nama Pelanggan</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">No. Faktur</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Tgl Faktur</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Jatuh Tempo</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Nilai Faktur</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Sisa Piutang</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Nama Penjual</th>
+                  <th class="p-2 border border-blue-900 whitespace-nowrap">Nama Kontak</th>
+                </tr>
+              </thead>
+              <tbody id="summaryDetailTbody" class="divide-y divide-gray-200"></tbody>
+            </table>
           </div>
         </div>
       </div>
 
       <div class="p-3 sm:p-4 bg-gray-100 border-t flex justify-end shrink-0">
-        <button onclick="closeSummaryModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold rounded-xl shadow">Tutup</button>
+        <button type="button" onclick="closeSummaryModal()" class="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white text-xs font-bold rounded-xl shadow">Tutup</button>
       </div>
     </div>
   </div>
@@ -523,16 +526,18 @@
   <div id="previewModal" class="fixed inset-0 bg-black/65 sm:bg-black/60 sm:backdrop-blur-sm hidden z-50 flex justify-center items-center p-2 sm:p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl modal-consistent-h flex flex-col overflow-hidden">
       <div class="p-3 sm:p-4 bg-gray-100 border-b flex justify-between items-center shrink-0">
-        <h3 class="font-bold text-xs sm:text-base text-gray-800">Pratinjau & Unduh File Gambar</h3>
-        <button onclick="closePreviewModal()" class="text-gray-500 hover:text-gray-800 text-xl font-bold leading-none">&times;</button>
+        <h3 class="font-bold text-xs sm:text-base text-gray-800">Pratinjau &amp; Unduh File Gambar Piutang</h3>
+        <button type="button" onclick="closePreviewModal()" class="text-gray-500 hover:text-gray-800 p-1 rounded-lg" aria-label="Tutup">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
       <div class="px-3 py-2 sm:px-6 sm:py-3 bg-white border-b border-gray-100 shrink-0 space-y-2">
         <div class="bg-gray-50 border border-gray-200 rounded-xl p-2.5 sm:p-3">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <button type="button" onclick="togglePreviewColumnBox()" class="text-xs font-bold text-navy flex items-center gap-1.5 hover:underline">
-              <span id="previewColToggleIcon">▶</span>
-              <span>👁️ Sembunyikan / Tampilkan Kolom Tabel</span>
+              <svg id="previewColToggleSvg" class="w-3.5 h-3.5 transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+              <span>Sembunyikan / Tampilkan Kolom Tabel</span>
               <span id="previewColCountBadge" class="bg-blue-100 text-blue-800 text-[10px] px-2 py-0.5 rounded-full font-semibold">10/10 tampil</span>
             </button>
             <div class="space-x-2 text-[11px] font-semibold">
@@ -541,30 +546,29 @@
               <button type="button" onclick="toggleAllPreviewColumns(false)" class="text-red-500 hover:underline">Sembunyikan Semua</button>
             </div>
           </div>
-          <div id="columnToggleContainer" class="hidden flex-wrap gap-1.5 sm:gap-2 text-xs mt-2.5 pt-2.5 border-t border-gray-200">
-          </div>
+          <div id="columnToggleContainer" class="hidden flex-wrap gap-1.5 sm:gap-2 text-xs mt-2.5 pt-2.5 border-t border-gray-200"></div>
         </div>
 
         <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-3 py-2 flex flex-wrap justify-between items-center gap-2">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             <label class="flex items-center space-x-2 cursor-pointer select-none">
               <input type="checkbox" id="toggleGreetingCheckbox" onchange="toggleGreetingFeature(this.checked)" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer">
-              <span class="text-xs font-bold text-navy">💬 Ucapan Pembuka (Yth. Pelanggan)</span>
+              <span class="text-xs font-bold text-navy">Ucapan Pembuka (Yth. Pelanggan)</span>
             </label>
             <label class="flex items-center space-x-2 cursor-pointer select-none">
               <input type="checkbox" id="toggleClosingCheckbox" onchange="toggleClosingFeature(this.checked)" class="rounded text-blue-600 focus:ring-blue-500 h-4 w-4 cursor-pointer">
-              <span class="text-xs font-bold text-navy">🙏 Teks Penutup (Bukti Transfer)</span>
+              <span class="text-xs font-bold text-navy">Teks Penutup (Bukti Transfer)</span>
             </label>
           </div>
-          <button type="button" onclick="copyGreetingTextToClipboard()" class="text-[11px] bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 font-semibold px-2.5 py-1 rounded-lg transition shadow-sm flex items-center gap-1">
-            📝 Salin Teks WA
+          <button type="button" onclick="copyGreetingTextToClipboard()" class="text-[11px] bg-white hover:bg-blue-100 text-blue-800 border border-blue-300 font-semibold px-2.5 py-1 rounded-lg transition shadow-sm inline-flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            <span>Salin Teks WA</span>
           </button>
         </div>
       </div>
 
       <div class="p-2 sm:p-6 overflow-x-auto overflow-y-auto flex-grow bg-gray-50/50" id="previewCanvasArea">
         <div id="exportContainer" class="relative overflow-hidden p-4 sm:p-6 bg-white border border-gray-200 rounded-lg min-w-[750px] sm:min-w-0 shadow-sm">
-          
           <div id="watermarkOverlay" data-html2canvas-ignore="true" class="watermark-overlay hidden"></div>
 
           <div class="text-center mb-5">
@@ -573,12 +577,8 @@
           </div>
 
           <div id="previewGreetingBox" class="hidden mb-4 p-3.5 bg-slate-50 border-l-4 border-navy rounded-r-xl text-left text-xs text-gray-800 leading-relaxed">
-            <p id="previewGreetingSalutation" contenteditable="true" oninput="handlePreviewContentEdit()" class="font-bold text-navy text-xs sm:text-sm mb-1 focus:outline-none">
-              Yth. Bapak/Ibu Pelanggan,
-            </p>
-            <p id="previewGreetingBody" contenteditable="true" oninput="handlePreviewContentEdit()" class="text-gray-700 text-[11px] sm:text-xs focus:outline-none">
-              Bersama ini kami sampaikan rincian informasi tagihan / piutang faktur yang tercatat pada sistem PT PRIMA TUNGGAL MANDIRI sebagai berikut:
-            </p>
+            <p id="previewGreetingSalutation" contenteditable="true" oninput="handlePreviewContentEdit()" class="font-bold text-navy text-xs sm:text-sm mb-1 focus:outline-none">Yth. Bapak/Ibu Pelanggan,</p>
+            <p id="previewGreetingBody" contenteditable="true" oninput="handlePreviewContentEdit()" class="text-gray-700 text-[11px] sm:text-xs focus:outline-none">Bersama ini kami sampaikan rincian informasi tagihan / piutang faktur yang tercatat pada sistem PT PRIMA TUNGGAL MANDIRI sebagai berikut:</p>
           </div>
 
           <table class="w-full text-[10px] text-center border-collapse mb-6">
@@ -596,8 +596,7 @@
                 <th class="p-2 border border-blue-900 text-center">Tanggal JT</th>
               </tr>
             </thead>
-            <tbody id="previewTableBody">
-            </tbody>
+            <tbody id="previewTableBody"></tbody>
           </table>
 
           <div class="flex flex-col sm:flex-row justify-center items-center gap-1 sm:gap-3 text-center text-xs font-bold text-navy py-3 border-t-2 border-navy mb-6">
@@ -612,28 +611,30 @@
 
           <div id="bankSection" class="border-t border-gray-200 pt-4 text-xs">
             <h4 class="font-bold text-gray-800 mb-2">Informasi Pembayaran (Bank):</h4>
-            <div id="bankContainer" class="space-y-2">
-            </div>
+            <div id="bankContainer" class="space-y-2"></div>
             <p class="mt-2.5 text-[11px] text-gray-500 font-semibold">Atas Nama: <span class="text-navy font-bold">PT PRIMA TUNGGAL MANDIRI</span></p>
           </div>
 
           <div id="previewClosingBox" class="hidden mt-4 pt-3 border-t border-dashed border-gray-300 text-left text-xs text-gray-800 leading-relaxed">
-            <p id="previewClosingText" contenteditable="true" oninput="handlePreviewContentEdit()" class="italic text-navy font-medium text-[11px] sm:text-xs focus:outline-none">
-              Mohon mengirimkan bukti transfer setelah melakukan pembayaran. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.
-            </p>
+            <p id="previewClosingText" contenteditable="true" oninput="handlePreviewContentEdit()" class="italic text-navy font-medium text-[11px] sm:text-xs focus:outline-none">Mohon mengirimkan bukti transfer setelah melakukan pembayaran. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.</p>
           </div>
         </div>
       </div>
 
       <div class="p-3 sm:p-4 bg-gray-100 border-t flex flex-wrap sm:flex-nowrap justify-end items-center gap-2 shrink-0">
-        <button onclick="closePreviewModal()" class="flex-1 sm:flex-none h-9 inline-flex items-center justify-center px-3.5 bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold rounded-xl whitespace-nowrap">Batal</button>
-        <button id="btnShareImage" onclick="shareAsImage()" class="hidden flex-1 sm:flex-none h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow items-center justify-center gap-1.5 transition whitespace-nowrap">
-          <span>📲</span> <span id="btnShareText">Bagikan Langsung</span>
+        <button type="button" onclick="closePreviewModal()" class="flex-1 sm:flex-none h-9 inline-flex items-center justify-center px-3.5 bg-gray-500 hover:bg-gray-600 text-white text-xs font-bold rounded-xl whitespace-nowrap">Batal</button>
+        <button type="button" id="btnShareImage" onclick="shareAsImage()" class="hidden flex-1 sm:flex-none h-9 px-4 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow items-center justify-center gap-1.5 transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>
+          <span id="btnShareText">Bagikan Langsung</span>
         </button>
-        <button id="btnCopyImagePC" onclick="copyImageToClipboardPC()" class="hidden flex-1 sm:flex-none h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow items-center justify-center gap-1.5 transition whitespace-nowrap">
-          <span>📋</span> <span id="btnCopyImagePCText">Salin Gambar (Copy)</span>
+        <button type="button" id="btnCopyImagePC" onclick="copyImageToClipboardPC()" class="hidden flex-1 sm:flex-none h-9 px-4 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-xl shadow items-center justify-center gap-1.5 transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span id="btnCopyImagePCText">Salin Gambar (Copy)</span>
         </button>
-        <button id="btnDownloadImage" onclick="downloadAsImage()" class="flex-1 sm:flex-none h-9 inline-flex items-center justify-center px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition whitespace-nowrap">Unduh Gambar</button>
+        <button type="button" id="btnDownloadImage" onclick="downloadAsImage()" class="flex-1 sm:flex-none h-9 inline-flex items-center justify-center gap-1.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow transition whitespace-nowrap">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          <span id="btnDownloadImageText">Unduh Gambar</span>
+        </button>
       </div>
     </div>
   </div>
@@ -643,2227 +644,30 @@
       <h3 class="font-bold text-gray-800 mb-4 text-center text-sm sm:text-base">Ubah Kata Sandi</h3>
       <div class="space-y-3">
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Sandi Lama</label>
-          <input type="password" id="oldPass" class="w-full px-3 py-2 border rounded-lg text-xs sm:text-sm focus:outline-none">
+          <label for="oldPass" class="block text-xs font-semibold text-gray-600 mb-1">Sandi Lama</label>
+          <input type="password" id="oldPass" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-gray-600 mb-1">Sandi Baru</label>
-          <input type="password" id="newPass" class="w-full px-3 py-2 border rounded-lg text-xs sm:text-sm focus:outline-none">
+          <label for="newPass" class="block text-xs font-semibold text-gray-600 mb-1">Sandi Baru</label>
+          <input type="password" id="newPass" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
         </div>
         <div id="changePassMsg" class="text-xs text-center hidden"></div>
       </div>
       <div class="flex justify-end space-x-2 mt-5">
-        <button onclick="closeChangePasswordModal()" class="px-3 py-1.5 bg-gray-400 text-white text-xs rounded-lg">Batal</button>
-        <button onclick="submitChangePassword()" class="px-4 py-1.5 bg-blue-600 text-white text-xs font-bold rounded-lg">Simpan</button>
+        <button type="button" onclick="closeChangePasswordModal()" class="px-3 py-1.5 bg-gray-400 hover:bg-gray-500 text-white text-xs font-semibold rounded-lg">Batal</button>
+        <button type="button" onclick="submitChangePassword()" class="px-4 py-1.5 bg-navy hover:bg-blue-950 text-white text-xs font-bold rounded-lg">Simpan</button>
       </div>
     </div>
   </div>
 
   <script>
-    let currentUser = '';
-    let rawARData = [];
-    let bankOptions = [];
-    let searchEntities = [];
-    let selectedEntities = new Set();
-    let currentPreviewData = [];
-    let isInvUser = false;
-    let hasSummaryAccess = false;
-    let hasWatchlistAccess = false;
-    let hasNopelAccess = false;
-    let hasWatermarkAccess = false;
-    let waktuPembaruanData = '-';
-    
-    let rawNopelData = [];
-    let isNopelLoaded = false;
-    let isNopelLoading = false;
-    let nopelWaktuPembaruanData = '-';
-    let nopelSearchDebounceTimer = null;
-
-    const NOPEL_DEBOUNCE_MS = 200;
-    const NOPEL_RENDER_LIMIT = 100;
-	const LOCAL_CACHE_TTL_MS = 3 * 60 * 60 * 1000;
-    const LOCAL_CACHE_CHUNK_SIZE = 200000;
-
-    let watchlistSelectedEntities = new Set();
-    let isWatchlistSelectorOpen = true;
-    let cloudSyncDebounceTimer = null;
-
-    let currentActiveTab = 1;
-    let myPieChartInstance = null;
-    let selectedPenjualSummary = '';
-
-    const previewColumns = [
-      { key: 'noFaktur', label: 'No. Faktur' },
-      { key: 'tglFaktur', label: 'Tgl Faktur' },
-      { key: 'jatuhTempo', label: 'Jatuh Tempo' },
-      { key: 'nilaiFaktur', label: 'Nilai Faktur' },
-      { key: 'sisaPiutang', label: 'Sisa Piutang' },
-      { key: 'umurJt', label: 'Umur JT' },
-      { key: 'namaPelanggan', label: 'Nama Pelanggan' },
-      { key: 'namaPenjual', label: 'Nama Penjual' },
-      { key: 'namaKontak', label: 'Nama Kontak' },
-      { key: 'tanggalJt', label: 'Tanggal JT' }
-    ];
-
-    let columnVisibilityState = [true, true, true, true, true, true, true, true, true, true];
-    let isPreviewColumnBoxOpen = false;
-    let isGreetingEnabled = false;
-    let isClosingEnabled = false;
-    let cachedShareFile = null;
-
-    let cachedMobileShareSupport = null;
-    let cachedPCClipboardSupport = null;
-
-    const watermarkTileCache = {
-      key: null,
-      tileCanvas: null,
-      dataUrl: '',
-      tileW: 190,
-      tileH: 100
-    };
-
-    function showToast(message, type = 'info', duration = 3500) {
-      const container = document.getElementById('toastContainer');
-      if (!container) return;
-
-      const styles = {
-        success: {
-          bg: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-50',
-          bar: 'bg-emerald-400',
-          icon: '✅',
-          title: 'Berhasil'
-        },
-        error: {
-          bg: 'bg-rose-950/90 border-rose-500/50 text-rose-50',
-          bar: 'bg-rose-400',
-          icon: '⚠️',
-          title: 'Perhatian'
-        },
-        warning: {
-          bg: 'bg-amber-950/90 border-amber-500/50 text-amber-50',
-          bar: 'bg-amber-400',
-          icon: '🔔',
-          title: 'Informasi'
-        },
-        info: {
-          bg: 'bg-slate-900/90 border-blue-400/40 text-white',
-          bar: 'bg-blue-400',
-          icon: 'ℹ️',
-          title: 'Sistem AR'
-        }
-      };
-
-      const st = styles[type] || styles.info;
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto relative overflow-hidden backdrop-blur-md border rounded-2xl shadow-2xl p-3.5 flex items-start gap-3 toast-enter ${st.bg}`;
-      toast.innerHTML = `
-        <div class="text-base leading-none mt-0.5 shrink-0">${st.icon}</div>
-        <div class="flex-grow pr-2">
-          <p class="text-[11px] font-bold uppercase tracking-wider opacity-80">${st.title}</p>
-          <p class="text-xs font-medium leading-snug mt-0.5">${message}</p>
-        </div>
-        <button type="button" class="text-white/60 hover:text-white text-lg font-bold leading-none shrink-0">&times;</button>
-        <div class="absolute bottom-0 left-0 h-1 ${st.bar} transition-all ease-linear" style="width: 100%; transition-duration: ${duration}ms;"></div>
-      `;
-
-      const closeBtn = toast.querySelector('button');
-      const progressBar = toast.querySelector('div.absolute');
-
-      let removed = false;
-      const removeToast = () => {
-        if (removed) return;
-        removed = true;
-        toast.classList.remove('toast-enter');
-        toast.classList.add('toast-exit');
-        setTimeout(() => {
-          if (toast.parentNode) toast.parentNode.removeChild(toast);
-        }, 200);
-      };
-
-      closeBtn.onclick = removeToast;
-      container.appendChild(toast);
-
-      requestAnimationFrame(() => {
-        if (progressBar) progressBar.style.width = '0%';
-      });
-
-      setTimeout(removeToast, duration);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    window.onload = function() {
-      const savedUser = localStorage.getItem('ptm_ar_user');
-      const savedGreetingPref = localStorage.getItem('ptm_ar_greeting_enabled');
-      const savedClosingPref = localStorage.getItem('ptm_ar_closing_enabled');
-      if (savedGreetingPref === 'true') isGreetingEnabled = true;
-      if (savedClosingPref === 'true') isClosingEnabled = true;
-
-      if (savedUser) {
-        currentUser = savedUser;
-        showMainPage();
-      }
-    };
-
-    function isMobileDeviceEnvironment() {
-      const ua = navigator.userAgent || navigator.vendor || window.opera;
-      return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua) ||
-        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    }
-
-    function isMobileShareSupported() {
-      if (cachedMobileShareSupport !== null) return cachedMobileShareSupport;
-      try {
-        if (!isMobileDeviceEnvironment()) {
-          cachedMobileShareSupport = false;
-          return false;
-        }
-        if (typeof navigator.share !== 'function' || typeof navigator.canShare !== 'function') {
-          cachedMobileShareSupport = false;
-          return false;
-        }
-        const dummyBlob = new Blob(['test'], { type: 'image/png' });
-        const dummyFile = new File([dummyBlob], 'test.png', { type: 'image/png' });
-        cachedMobileShareSupport = Boolean(navigator.canShare({ files: [dummyFile] }));
-      } catch (e) {
-        cachedMobileShareSupport = false;
-      }
-      return cachedMobileShareSupport;
-    }
-
-    function isPCClipboardImageSupported() {
-      if (cachedPCClipboardSupport !== null) return cachedPCClipboardSupport;
-      try {
-        if (isMobileDeviceEnvironment()) {
-          cachedPCClipboardSupport = false;
-          return false;
-        }
-        cachedPCClipboardSupport = Boolean(navigator.clipboard && typeof navigator.clipboard.write === 'function' && typeof window.ClipboardItem !== 'undefined');
-      } catch (e) {
-        cachedPCClipboardSupport = false;
-      }
-      return cachedPCClipboardSupport;
-    }
-
-    function updateShareAndCopyButtonsVisibility() {
-      const btnShare = document.getElementById('btnShareImage');
-      const btnCopyPC = document.getElementById('btnCopyImagePC');
-
-      if (btnShare) {
-        if (isMobileShareSupported()) {
-          btnShare.classList.remove('hidden');
-          btnShare.classList.add('inline-flex');
-        } else {
-          btnShare.classList.add('hidden');
-          btnShare.classList.remove('inline-flex');
-        }
-      }
-
-      if (btnCopyPC) {
-        if (isPCClipboardImageSupported()) {
-          btnCopyPC.classList.remove('hidden');
-          btnCopyPC.classList.add('inline-flex');
-        } else {
-          btnCopyPC.classList.add('hidden');
-          btnCopyPC.classList.remove('inline-flex');
-        }
-      }
-    }
-
-    function invalidateShareCache() {
-      cachedShareFile = null;
-      const btnShareText = document.getElementById('btnShareText');
-      if (btnShareText) {
-        btnShareText.innerText = 'Bagikan Langsung';
-      }
-    }
-
-    function handlePreviewContentEdit() {
-      invalidateShareCache();
-    }
-
-    function handleLogin(e) {
-      e.preventDefault();
-      const user = document.getElementById('inputUser').value.trim();
-      const pass = document.getElementById('inputPass').value.trim();
-      const btn = document.getElementById('btnLogin');
-      const msg = document.getElementById('loginMsg');
-
-      btn.disabled = true;
-      btn.innerText = 'Memverifikasi...';
-      msg.classList.add('hidden');
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          btn.disabled = false;
-          btn.innerText = 'Masuk Sesi';
-          if (res.success) {
-            currentUser = res.username;
-            localStorage.setItem('ptm_ar_user', currentUser);
-            showToast('Selamat datang kembali, ' + currentUser + '!', 'success');
-            showMainPage();
-          } else {
-            msg.innerText = res.message;
-            msg.classList.remove('hidden');
-            showToast(res.message, 'error');
-          }
-        })
-        .withFailureHandler(function(err) {
-          btn.disabled = false;
-          btn.innerText = 'Masuk Sesi';
-          msg.innerText = 'Gagal terhubung ke server: ' + err.message;
-          msg.classList.remove('hidden');
-          showToast('Gagal terhubung ke server.', 'error');
-        })
-        .checkLogin(user, pass);
-    }
-
-    function getLocalCacheKey(type) {
-      const safeUser = String(currentUser || '').trim().toUpperCase();
-      return `ptm_cache_${type}_v1_${safeUser}`;
-    }
-
-    function clearLocalChunkedCache(baseKey) {
-      try {
-        const metaRaw = localStorage.getItem(baseKey + '_meta');
-        if (metaRaw) {
-          const meta = JSON.parse(metaRaw);
-          if (meta && meta.count) {
-            for (let i = 0; i < meta.count; i++) {
-              localStorage.removeItem(baseKey + '_c_' + i);
-            }
-          }
-        }
-        localStorage.removeItem(baseKey + '_meta');
-      } catch (e) {}
-    }
-
-    function writeLocalChunkedCache(baseKey, dataObj) {
-      try {
-        clearLocalChunkedCache(baseKey);
-        const jsonStr = JSON.stringify(dataObj);
-        const totalChunks = Math.ceil(jsonStr.length / LOCAL_CACHE_CHUNK_SIZE);
-
-        for (let i = 0; i < totalChunks; i++) {
-          const start = i * LOCAL_CACHE_CHUNK_SIZE;
-          localStorage.setItem(baseKey + '_c_' + i, jsonStr.substring(start, start + LOCAL_CACHE_CHUNK_SIZE));
-        }
-
-        localStorage.setItem(baseKey + '_meta', JSON.stringify({
-          count: totalChunks,
-          savedAt: Date.now()
-        }));
-        return true;
-      } catch (e) {
-        // Jika memori localStorage penuh, bersihkan sisa chunk agar tidak korup
-        clearLocalChunkedCache(baseKey);
-        return false;
-      }
-    }
-
-    function readLocalChunkedCache(baseKey, ttlMs) {
-      try {
-        const metaRaw = localStorage.getItem(baseKey + '_meta');
-        if (!metaRaw) return null;
-
-        const meta = JSON.parse(metaRaw);
-        if (!meta || !meta.count || !meta.savedAt) return null;
-
-        if ((Date.now() - meta.savedAt) > ttlMs) {
-          clearLocalChunkedCache(baseKey);
-          return null;
-        }
-
-        const parts = new Array(meta.count);
-        for (let i = 0; i < meta.count; i++) {
-          const chunk = localStorage.getItem(baseKey + '_c_' + i);
-          if (chunk === null) return null;
-          parts[i] = chunk;
-        }
-
-        return {
-          data: JSON.parse(parts.join('')),
-          savedAt: meta.savedAt
-        };
-      } catch (e) {
-        clearLocalChunkedCache(baseKey);
-        return null;
-      }
-    }
-
-    function clearAllUserLocalCaches() {
-      if (!currentUser) return;
-      clearLocalChunkedCache(getLocalCacheKey('ar'));
-      clearLocalChunkedCache(getLocalCacheKey('nopel'));
-    }
-
-    function setRefreshButtonState(isLoading) {
-      const btn = document.getElementById('btnForceRefresh');
-      if (!btn) return;
-      btn.disabled = isLoading;
-      btn.innerHTML = isLoading
-        ? '<span>⏳</span><span>Memuat...</span>'
-        : '<span>🔄</span><span>Segarkan</span>';
-    }
-
-    function forceRefreshAllData() {
-      clearAllUserLocalCaches();
-      rawNopelData = [];
-      isNopelLoaded = false;
-      showToast('Menyegarkan data Piutang & Nopel terbaru dari server...', 'info', 2500);
-      loadARData(true);
-    }
-
-    function handleLogout() {
-      clearAllUserLocalCaches();
-      localStorage.removeItem('ptm_ar_user');
-      currentUser = '';
-      rawNopelData = [];
-      isNopelLoaded = false;
-      nopelWaktuPembaruanData = '-';
-      document.getElementById('mainSection').classList.add('hidden');
-      document.getElementById('loginSection').classList.remove('hidden');
-      showToast('Anda telah keluar dari sesi.', 'info');
-    }
-
-    function showMainPage() {
-      document.getElementById('loginSection').classList.add('hidden');
-      document.getElementById('mainSection').classList.remove('hidden');
-      document.getElementById('displayUser').innerText = '👤 ' + currentUser;
-      rawNopelData = [];
-      isNopelLoaded = false;
-      nopelWaktuPembaruanData = '-';
-      loadARData(false);
-    }
-
-    function applyARDataPayload(res, isFromLocalCache) {
-      rawARData = res.items || [];
-      bankOptions = res.bankOptions || [];
-      isInvUser = res.isInv || false;
-      hasSummaryAccess = res.hasSummaryAccess || false;
-      hasWatchlistAccess = res.hasWatchlistAccess || false;
-      hasNopelAccess = res.hasNopelAccess || false;
-      hasWatermarkAccess = res.hasWatermark || false;
-
-      waktuPembaruanData = res.waktuPembaruan || '-';
-      const displayEl = document.getElementById('displayWaktuPembaruan');
-      if (displayEl) {
-        const tag = isFromLocalCache ? ' (Memori Lokal)' : '';
-        displayEl.innerText = 'Pembaruan Data: ' + waktuPembaruanData + tag;
-      }
-
-      const setFeatureBtnState = (el, isVisible) => {
-        if (!el) return;
-        if (isVisible) {
-          el.classList.remove('hidden');
-          el.classList.add('inline-flex');
-        } else {
-          el.classList.add('hidden');
-          el.classList.remove('inline-flex');
-        }
-      };
-
-      setFeatureBtnState(document.getElementById('btnSummaryFeature'), hasSummaryAccess);
-      setFeatureBtnState(document.getElementById('btnWatchlistFeature'), hasWatchlistAccess);
-      setFeatureBtnState(document.getElementById('btnNopelFeature'), hasNopelAccess);
-
-      const featureGroup = document.getElementById('headerFeatureGroup');
-      if (featureGroup) {
-        if (hasNopelAccess || hasWatchlistAccess || hasSummaryAccess) {
-          featureGroup.classList.remove('hidden');
-          featureGroup.classList.add('flex');
-        } else {
-          featureGroup.classList.add('hidden');
-          featureGroup.classList.remove('flex');
-        }
-      }
-
-      if (hasNopelAccess && Array.isArray(res.nopelItems)) {
-        prepareNopelData(res.nopelItems, res.nopelWaktuPembaruan);
-      } else {
-        rawNopelData = [];
-        nopelWaktuPembaruanData = '-';
-        isNopelLoaded = false;
-      }
-
-      const mainJtBox = document.getElementById('mainTotalJTContainer');
-      const prevJtBox = document.getElementById('prevTotalJTContainer');
-      
-      if (isInvUser) {
-        if (mainJtBox) mainJtBox.style.display = 'none';
-        if (prevJtBox) prevJtBox.style.display = 'none';
-      } else {
-        if (mainJtBox) mainJtBox.style.display = 'block';
-        if (prevJtBox) prevJtBox.style.display = 'inline-flex';
-      }
-
-      buildFilterEntities();
-      reconcileWatchlistCloudAndLocal(res.cloudWatchlist || []);
-      renderARTable();
-    }
-
-    function loadARData(forceRefresh = false) {
-      if (!forceRefresh) {
-        const cachedAR = readLocalChunkedCache(getLocalCacheKey('ar'), LOCAL_CACHE_TTL_MS);
-        if (cachedAR && cachedAR.data) {
-          const payload = Object.assign({}, cachedAR.data);
-          if (payload.hasNopelAccess) {
-            const cachedNopel = readLocalChunkedCache(getLocalCacheKey('nopel'), LOCAL_CACHE_TTL_MS);
-            if (cachedNopel && cachedNopel.data) {
-              payload.nopelItems = cachedNopel.data.items || [];
-              payload.nopelWaktuPembaruan = cachedNopel.data.waktuPembaruan || '-';
-            }
-          }
-          applyARDataPayload(payload, true);
-          return;
-        }
-      }
-
-      setRefreshButtonState(true);
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          setRefreshButtonState(false);
-
-          if (res && res.success === false) {
-            showToast(res.message, 'error');
-            handleLogout();
-            return;
-          }
-
-          writeLocalChunkedCache(getLocalCacheKey('ar'), {
-            items: res.items || [],
-            bankOptions: res.bankOptions || [],
-            isInv: res.isInv || false,
-            hasSummaryAccess: res.hasSummaryAccess || false,
-            hasWatchlistAccess: res.hasWatchlistAccess || false,
-            hasNopelAccess: res.hasNopelAccess || false,
-            hasWatermark: res.hasWatermark || false,
-            cloudWatchlist: res.cloudWatchlist || [],
-            waktuPembaruan: res.waktuPembaruan || '-'
-          });
-
-          if (res.hasNopelAccess && Array.isArray(res.nopelItems)) {
-            writeLocalChunkedCache(getLocalCacheKey('nopel'), {
-              items: res.nopelItems,
-              waktuPembaruan: res.nopelWaktuPembaruan || '-'
-            });
-          }
-
-          applyARDataPayload(res, false);
-
-          if (forceRefresh) {
-            showToast('Data Piutang & Nopel berhasil disegarkan!', 'success');
-          }
-        })
-        .withFailureHandler(function(err) {
-          setRefreshButtonState(false);
-          showToast('Gagal terhubung ke server: ' + err.message, 'error');
-        })
-        .getARData(currentUser, Boolean(forceRefresh));
-    }
-
-    function prepareNopelData(items, waktuPembaruan) {
-      rawNopelData = (items || []).map(function(item) {
-        const noPel = String(item.noPelanggan || '');
-        const namaPel = String(item.namaPelanggan || '');
-        const namaKon = String(item.namaKontak || '');
-        return {
-          noPelanggan: noPel,
-          namaPelanggan: namaPel,
-          telepon: String(item.telepon || ''),
-          namaKontak: namaKon,
-          status: String(item.status || ''),
-          sales: String(item.sales || ''),
-          _searchKey: (noPel + ' ' + namaPel + ' ' + namaKon).toLowerCase()
-        };
-      });
-
-      nopelWaktuPembaruanData = waktuPembaruan || '-';
-      isNopelLoaded = true;
-
-      const waktuEl = document.getElementById('nopelWaktuPembaruan');
-      if (waktuEl) {
-        waktuEl.innerText = 'Waktu Pembaruan: ' + nopelWaktuPembaruanData;
-      }
-    }
-
-    function openNopelModal() {
-      document.getElementById('nopelModal').classList.remove('hidden');
-
-      const waktuEl = document.getElementById('nopelWaktuPembaruan');
-      if (waktuEl) {
-        waktuEl.innerText = 'Waktu Pembaruan: ' + nopelWaktuPembaruanData;
-      }
-
-      const searchInput = document.getElementById('nopelSearchInput');
-      if (searchInput) {
-        searchInput.value = '';
-        searchInput.focus();
-      }
-
-      if (!isNopelLoaded && !isNopelLoading) {
-        loadNopelDataFromServer();
-      } else {
-        filterNopelTable(false);
-      }
-    }
-
-    function closeNopelModal() {
-      if (nopelSearchDebounceTimer) clearTimeout(nopelSearchDebounceTimer);
-      document.getElementById('nopelModal').classList.add('hidden');
-    }
-
-    function clearNopelSearch() {
-      if (nopelSearchDebounceTimer) clearTimeout(nopelSearchDebounceTimer);
-      const searchInput = document.getElementById('nopelSearchInput');
-      if (searchInput) {
-        searchInput.value = '';
-        searchInput.focus();
-      }
-      filterNopelTable(false);
-    }
-
-    function handleNopelSearchInput() {
-      if (nopelSearchDebounceTimer) clearTimeout(nopelSearchDebounceTimer);
-      nopelSearchDebounceTimer = setTimeout(function() {
-        filterNopelTable(false);
-      }, NOPEL_DEBOUNCE_MS);
-    }
-
-    function loadNopelDataFromServer() {
-      isNopelLoading = true;
-      const statusEl = document.getElementById('nopelSearchStatus');
-      const tbody = document.getElementById('nopelTableBody');
-      if (statusEl) statusEl.innerText = 'Memuat data Nopel dari server...';
-      if (tbody) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-400">Memuat data pelanggan...</td></tr>';
-      }
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          isNopelLoading = false;
-          if (!res || !res.success) {
-            showToast((res && res.message) || 'Gagal memuat data Nopel.', 'error');
-            if (tbody) {
-              tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-red-500">' + escapeHtml((res && res.message) || 'Akses ditolak.') + '</td></tr>';
-            }
-            return;
-          }
-
-          prepareNopelData(res.items || [], res.waktuPembaruan);
-          filterNopelTable(false);
-        })
-        .withFailureHandler(function(err) {
-          isNopelLoading = false;
-          showToast('Gagal memuat data Nopel: ' + err.message, 'error');
-          if (tbody) {
-            tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-red-500">Gagal terhubung ke server.</td></tr>';
-          }
-        })
-        .getNopelData(currentUser);
-    }
-
-    function filterNopelTable(showAll = false) {
-      const tbody = document.getElementById('nopelTableBody');
-      const badge = document.getElementById('nopelResultBadge');
-      const statusEl = document.getElementById('nopelSearchStatus');
-      const rawQuery = (document.getElementById('nopelSearchInput').value || '').trim();
-      const query = rawQuery.toLowerCase();
-
-      if (!tbody) return;
-
-      if (query === '') {
-        if (badge) badge.innerText = '0 ditampilkan';
-        if (statusEl) {
-          statusEl.innerText = `Data siap (${rawNopelData.length} pelanggan terdaftar sesuai akses Anda). Ketik kata kunci untuk mencari.`;
-        }
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="p-8 text-center text-gray-400">
-              Silakan ketik <b>No. Pelanggan.</b>, <b>Nama Pelanggan</b>, atau <b>Nama Kontak</b> pada kolom pencarian di atas untuk menampilkan data.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      const terms = query.split(/\s+/).filter(Boolean);
-      const matchedItems = [];
-      for (let i = 0; i < rawNopelData.length; i++) {
-        const item = rawNopelData[i];
-        let isMatch = true;
-        for (let t = 0; t < terms.length; t++) {
-          if (item._searchKey.indexOf(terms[t]) === -1) {
-            isMatch = false;
-            break;
-          }
-        }
-        if (isMatch) matchedItems.push(item);
-      }
-
-      if (matchedItems.length === 0) {
-        if (badge) badge.innerText = '0 ditampilkan';
-        if (statusEl) {
-          statusEl.innerText = `Tidak ditemukan hasil untuk "${rawQuery}".`;
-        }
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" class="p-8 text-center text-gray-400">
-              Tidak ditemukan data pelanggan yang cocok dengan kata kunci tersebut.
-            </td>
-          </tr>
-        `;
-        return;
-      }
-
-      const isTruncated = !showAll && matchedItems.length > NOPEL_RENDER_LIMIT;
-      const renderCount = isTruncated ? NOPEL_RENDER_LIMIT : matchedItems.length;
-
-      if (badge) {
-        badge.innerText = isTruncated
-          ? `${renderCount} dari ${matchedItems.length} cocok`
-          : `${matchedItems.length} ditampilkan`;
-      }
-      if (statusEl) {
-        statusEl.innerText = isTruncated
-          ? `Menampilkan ${renderCount} hasil teratas dari ${matchedItems.length} data cocok. Ketik lebih spesifik untuk mempersempit.`
-          : `Menampilkan ${matchedItems.length} hasil pencarian untuk "${rawQuery}".`;
-      }
-
-      const rowsHtml = new Array(renderCount);
-      for (let i = 0; i < renderCount; i++) {
-        const item = matchedItems[i];
-        rowsHtml[i] = `
-          <tr class="hover:bg-emerald-50/50 transition border-b">
-            <td class="p-2.5 border border-gray-200 font-bold text-navy whitespace-nowrap">${escapeHtml(item.noPelanggan)}</td>
-            <td class="p-2.5 border border-gray-200 font-semibold text-gray-800 text-left whitespace-nowrap">${escapeHtml(item.namaPelanggan)}</td>
-            <td class="p-2.5 border border-gray-200 text-gray-700 whitespace-nowrap">${escapeHtml(item.telepon || '-')}</td>
-            <td class="p-2.5 border border-gray-200 text-gray-700 text-left whitespace-nowrap">${escapeHtml(item.namaKontak || '-')}</td>
-            <td class="p-2.5 border border-gray-200 font-medium text-emerald-700 whitespace-nowrap">${escapeHtml(item.status || '-')}</td>
-            <td class="p-2.5 border border-gray-200 text-gray-600 whitespace-nowrap">${escapeHtml(item.sales || '-')}</td>
-          </tr>
-        `;
-      }
-
-      if (isTruncated) {
-        rowsHtml.push(`
-          <tr class="bg-emerald-50/70">
-            <td colspan="6" class="p-3 text-center">
-              <button type="button" onclick="filterNopelTable(true)" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow-sm transition">
-                Tampilkan Semua (${matchedItems.length} data)
-              </button>
-            </td>
-          </tr>
-        `);
-      }
-
-      tbody.innerHTML = rowsHtml.join('');
-    }
-
-    function getWatchlistStorageKey() {
-      return 'ptm_ar_watchlist_' + String(currentUser || '').trim().toUpperCase();
-    }
-
-    function reconcileWatchlistCloudAndLocal(cloudList) {
-      watchlistSelectedEntities = new Set();
-      let localList = [];
-      let hasLocalRecord = false;
-
-      try {
-        const saved = localStorage.getItem(getWatchlistStorageKey());
-        if (saved !== null) {
-          hasLocalRecord = true;
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            localList = parsed.map(item => String(item));
-          }
-        }
-      } catch (e) {
-        console.error('Gagal membaca Watchlist lokal:', e);
-      }
-
-      if (Array.isArray(cloudList) && cloudList.length > 0) {
-        cloudList.forEach(item => watchlistSelectedEntities.add(String(item)));
-        localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(Array.from(watchlistSelectedEntities)));
-      } else if (hasLocalRecord && localList.length > 0) {
-        localList.forEach(item => watchlistSelectedEntities.add(String(item)));
-        scheduleWatchlistCloudSync();
-      }
-    }
-
-    function loadWatchlistFromStorage() {
-      try {
-        const saved = localStorage.getItem(getWatchlistStorageKey());
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            watchlistSelectedEntities = new Set(parsed.map(item => String(item)));
-          }
-        }
-      } catch (e) {
-        console.error('Gagal memuat data Watchlist dari storage:', e);
-      }
-    }
-
-    function setWatchlistSyncBadge(statusText, isSyncing) {
-      const badge = document.getElementById('watchlistCloudStatusBadge');
-      if (!badge) return;
-      badge.innerText = statusText;
-      if (isSyncing) {
-        badge.className = 'text-[10px] bg-amber-500/20 border border-amber-400/40 text-amber-200 px-2 py-0.5 rounded-full font-semibold animate-pulse';
-      } else {
-        badge.className = 'text-[10px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-semibold';
-      }
-    }
-
-    function scheduleWatchlistCloudSync() {
-      setWatchlistSyncBadge('⏳ Menyimpan ke Cloud...', true);
-      if (cloudSyncDebounceTimer) clearTimeout(cloudSyncDebounceTimer);
-      cloudSyncDebounceTimer = setTimeout(() => {
-        const arr = Array.from(watchlistSelectedEntities);
-        google.script.run
-          .withSuccessHandler(function(res) {
-            if (res && res.success) {
-              setWatchlistSyncBadge('☁️ Tersinkron ke Cloud', false);
-            } else {
-              setWatchlistSyncBadge('⚠️ Tersimpan Lokal', false);
-            }
-          })
-          .withFailureHandler(function() {
-            setWatchlistSyncBadge('⚠️ Tersimpan Lokal', false);
-          })
-          .saveUserWatchlistToCloud(currentUser, arr);
-      }, 600);
-    }
-
-    function forceSyncWatchlistToCloud() {
-      setWatchlistSyncBadge('⏳ Menyinkronkan...', true);
-      const arr = Array.from(watchlistSelectedEntities);
-      google.script.run
-        .withSuccessHandler(function(res) {
-          if (res && res.success) {
-            setWatchlistSyncBadge('☁️ Tersinkron ke Cloud', false);
-            showToast('Watchlist berhasil disinkronkan ke Cloud (' + res.count + ' entitas).', 'success');
-          } else {
-            setWatchlistSyncBadge('⚠️ Gagal Sync Cloud', false);
-            showToast((res && res.message) || 'Gagal menyinkronkan ke Cloud.', 'error');
-          }
-        })
-        .withFailureHandler(function(err) {
-          setWatchlistSyncBadge('⚠️ Gagal Sync Cloud', false);
-          showToast('Gagal terhubung ke Cloud: ' + err.message, 'error');
-        })
-        .saveUserWatchlistToCloud(currentUser, arr);
-    }
-
-    function saveWatchlistToStorage() {
-      try {
-        const arr = Array.from(watchlistSelectedEntities);
-        localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(arr));
-        scheduleWatchlistCloudSync();
-      } catch (e) {
-        console.error('Gagal menyimpan data Watchlist ke storage:', e);
-      }
-    }
-
-    function openWatchlistModal() {
-      loadWatchlistFromStorage();
-      document.getElementById('watchlistSearchInput').value = '';
-      renderWatchlistDropdown();
-      renderWatchlistTable();
-      document.getElementById('watchlistModal').classList.remove('hidden');
-    }
-
-    function closeWatchlistModal() {
-      document.getElementById('watchlistModal').classList.add('hidden');
-    }
-
-    function toggleWatchlistSelectorPanel() {
-      isWatchlistSelectorOpen = !isWatchlistSelectorOpen;
-      const body = document.getElementById('watchlistSelectorBody');
-      const icon = document.getElementById('watchlistSelectorToggleIcon');
-      if (isWatchlistSelectorOpen) {
-        body.classList.remove('hidden');
-        icon.innerText = '▼';
-      } else {
-        body.classList.add('hidden');
-        icon.innerText = '▶';
-      }
-    }
-
-    function renderWatchlistDropdown() {
-      const dropdown = document.getElementById('watchlistDropdown');
-      if (!dropdown) return;
-      dropdown.innerHTML = '';
-
-      if (searchEntities.length === 0) {
-        dropdown.innerHTML = '<div class="text-xs text-gray-400 p-2 text-center">Tidak ada entitas pelanggan tersedia.</div>';
-        updateWatchlistCountInfo();
-        return;
-      }
-
-      searchEntities.forEach((ent, index) => {
-        const isChecked = watchlistSelectedEntities.has(ent.label);
-        const div = document.createElement('div');
-        div.className = 'flex items-center space-x-2 p-1.5 hover:bg-indigo-50/60 rounded text-xs border-b border-gray-100 last:border-none min-w-max';
-
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.id = 'wl_ent_' + index;
-        cb.checked = isChecked;
-        cb.className = 'rounded text-indigo-600 focus:ring-indigo-500 flex-shrink-0 cursor-pointer';
-        cb.onchange = function() {
-          toggleWatchlistEntity(ent.label, this.checked);
-        };
-
-        const lbl = document.createElement('label');
-        lbl.htmlFor = 'wl_ent_' + index;
-        lbl.className = 'cursor-pointer font-medium text-gray-700 whitespace-nowrap select-none';
-        lbl.textContent = ent.label;
-
-        div.appendChild(cb);
-        div.appendChild(lbl);
-        dropdown.appendChild(div);
-      });
-
-      updateWatchlistCountInfo();
-      filterWatchlistDropdown();
-    }
-
-    function filterWatchlistDropdown() {
-      const q = (document.getElementById('watchlistSearchInput').value || '').toLowerCase();
-      const dropdown = document.getElementById('watchlistDropdown');
-      if (!dropdown) return;
-      const items = dropdown.children;
-
-      for (let i = 0; i < searchEntities.length; i++) {
-        if (!items[i]) continue;
-        const ent = searchEntities[i];
-        if (ent.label.toLowerCase().includes(q)) {
-          items[i].style.display = 'flex';
-        } else {
-          items[i].style.display = 'none';
-        }
-      }
-    }
-
-    function toggleWatchlistEntity(label, isChecked) {
-      if (isChecked) {
-        watchlistSelectedEntities.add(label);
-      } else {
-        watchlistSelectedEntities.delete(label);
-      }
-      saveWatchlistToStorage();
-      updateWatchlistCountInfo();
-      renderWatchlistTable();
-    }
-
-    function selectAllWatchlistEntities(status) {
-      if (status) {
-        searchEntities.forEach(e => watchlistSelectedEntities.add(e.label));
-        showToast('Seluruh entitas ditambahkan ke Watchlist.', 'success');
-      } else {
-        watchlistSelectedEntities.clear();
-        showToast('Daftar Watchlist telah dibersihkan.', 'warning');
-      }
-      saveWatchlistToStorage();
-      renderWatchlistDropdown();
-      renderWatchlistTable();
-    }
-
-    function updateWatchlistCountInfo() {
-      const validSelectedCount = searchEntities.filter(e => watchlistSelectedEntities.has(e.label)).length;
-      const infoEl = document.getElementById('watchlistEntityCountInfo');
-      const badgeEl = document.getElementById('watchlistSelectedBadge');
-      if (infoEl) {
-        infoEl.innerText = `${validSelectedCount} dari ${searchEntities.length} entitas ditandai`;
-      }
-      if (badgeEl) {
-        badgeEl.innerText = `${validSelectedCount} dipilih`;
-      }
-    }
-
-    function renderWatchlistTable() {
-      const tbody = document.getElementById('watchlistTableBody');
-      if (!tbody) return;
-      tbody.innerHTML = '';
-
-      const wlItems = rawARData.filter(item => {
-        const key = `${item.noPelanggan} | ${item.namaPelanggan} | ${item.namaKontak}`;
-        return watchlistSelectedEntities.has(key);
-      });
-
-      wlItems.sort((a, b) => {
-        const cmpFaktur = String(a.noFaktur || '').localeCompare(String(b.noFaktur || ''), undefined, { numeric: true, sensitivity: 'base' });
-        if (cmpFaktur !== 0) return cmpFaktur;
-        return String(a.namaPelanggan || '').localeCompare(String(b.namaPelanggan || ''));
-      });
-
-      let sumNilai = 0;
-      let sumSisa = 0;
-      wlItems.forEach(item => {
-        sumNilai += item.nilaiFaktur;
-        sumSisa += item.sisaPiutang;
-      });
-
-      document.getElementById('wlTotalFaktur').innerText = wlItems.length + ' lembar';
-      document.getElementById('wlTotalNilai').innerText = 'Rp ' + formatRupiah(sumNilai);
-      document.getElementById('wlTotalSisa').innerText = 'Rp ' + formatRupiah(sumSisa);
-
-      if (wlItems.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" class="p-6 text-center text-gray-400">Belum ada pelanggan yang ditandai di Watchlist, atau pelanggan yang ditandai tidak memiliki tagihan aktif.</td></tr>';
-        return;
-      }
-
-      wlItems.forEach(item => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-indigo-50/40 transition border-b';
-        tr.innerHTML = `
-          <td class="p-2 border border-gray-200 font-bold text-indigo-900 whitespace-nowrap">${item.noFaktur}</td>
-          <td class="p-2 border border-gray-200 whitespace-nowrap">${item.tglFaktur}</td>
-          <td class="p-2 border border-gray-200 whitespace-nowrap">${item.jatuhTempo}</td>
-          <td class="p-2 border border-gray-200 font-medium whitespace-nowrap">Rp ${formatRupiah(item.nilaiFaktur)}</td>
-          <td class="p-2 border border-gray-200 font-bold text-navy whitespace-nowrap">Rp ${formatRupiah(item.sisaPiutang)}</td>
-          <td class="p-2 border border-gray-200 font-semibold text-red-600 whitespace-nowrap">${item.umurJt}</td>
-          <td class="p-2 border border-gray-200 font-medium whitespace-nowrap">${item.noPelanggan}</td>
-          <td class="p-2 border border-gray-200 font-semibold text-gray-800 text-left whitespace-nowrap">${item.namaPelanggan}</td>
-          <td class="p-2 border border-gray-200 text-gray-600 whitespace-nowrap">${item.namaPenjual}</td>
-          <td class="p-2 border border-gray-200 text-gray-600 text-left whitespace-nowrap">${item.namaKontak}</td>
-          <td class="p-2 border border-gray-200 whitespace-nowrap">${item.tanggalJt}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-    }
-
-    function exportWatchlistData() {
-      const listArray = Array.from(watchlistSelectedEntities);
-      if (listArray.length === 0) {
-        showToast('Daftar Watchlist masih kosong! Tandai pelanggan terlebih dahulu.', 'warning');
-        return;
-      }
-
-      const payload = {
-        app: 'PTM_AR_WATCHLIST',
-        user: currentUser,
-        exportedAt: new Date().toISOString(),
-        entities: listArray
-      };
-
-      const dataStr = JSON.stringify(payload, null, 2);
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-
-      const today = new Date();
-      const dd = String(today.getDate()).padStart(2, '0');
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const yyyy = today.getFullYear();
-      const safeUser = String(currentUser || 'User').replace(/[^a-zA-Z0-9_-]/g, '_');
-
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `Watchlist_${safeUser}_${dd}-${mm}-${yyyy}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-      showToast('File cadangan Watchlist (.json) berhasil diunduh.', 'success');
-    }
-
-    function triggerImportWatchlist() {
-      const fileInput = document.getElementById('watchlistImportFileInput');
-      if (fileInput) {
-        fileInput.value = '';
-        fileInput.click();
-      }
-    }
-
-    function importWatchlistData(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        try {
-          const content = JSON.parse(e.target.result);
-          let importedList = [];
-
-          if (Array.isArray(content)) {
-            importedList = content;
-          } else if (content && Array.isArray(content.entities)) {
-            importedList = content.entities;
-          } else {
-            showToast('Format file Watchlist tidak dikenali!', 'error');
-            return;
-          }
-
-          watchlistSelectedEntities = new Set(importedList.map(item => String(item)));
-          saveWatchlistToStorage();
-          renderWatchlistDropdown();
-          renderWatchlistTable();
-
-          showToast(`Berhasil mengimpor & menyinkronkan ${watchlistSelectedEntities.size} pelanggan ke Cloud!`, 'success');
-        } catch (err) {
-          showToast('Gagal membaca file Import: Pastikan berformat .json yang valid.', 'error');
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function openSummaryModal() {
-      selectedPenjualSummary = '';
-      const penjualSet = new Set();
-      rawARData.forEach(item => {
-        if (item.namaPenjual && item.namaPenjual.trim() !== '') {
-          penjualSet.add(item.namaPenjual.trim());
-        }
-      });
-      const penjualList = Array.from(penjualSet).sort();
-
-      populatePenjualFilterDropdown(penjualList);
-      document.getElementById('summaryModal').classList.remove('hidden');
-      switchSummaryTab(1);
-    }
-
-    function closeSummaryModal() {
-      document.getElementById('summaryModal').classList.add('hidden');
-    }
-
-    function populatePenjualFilterDropdown(penjualList) {
-      const select = document.getElementById('selectPenjualSummary');
-      if (!select) return;
-
-      select.innerHTML = '<option value="">-- Semua Penjual (Semua Data) --</option>';
-
-      penjualList.forEach(p => {
-        const opt = document.createElement('option');
-        opt.value = p;
-        opt.textContent = p;
-        select.appendChild(opt);
-      });
-
-      const infoEl = document.getElementById('penjualSummaryInfo');
-      if (infoEl) {
-        if (penjualList.length > 1) {
-          infoEl.innerText = `Terdeteksi ${penjualList.length} penjual. Menampilkan semua data.`;
-        } else if (penjualList.length === 1) {
-          infoEl.innerText = `Terdeteksi 1 penjual (${penjualList[0]}).`;
-        } else {
-          infoEl.innerText = 'Tidak ada nama penjual terdeteksi.';
-        }
-      }
-    }
-
-    function handlePenjualFilterChange(val) {
-      selectedPenjualSummary = String(val || '').trim();
-      
-      const infoEl = document.getElementById('penjualSummaryInfo');
-      if (infoEl) {
-        if (selectedPenjualSummary) {
-          infoEl.innerText = `Filter Aktif: ${selectedPenjualSummary}`;
-        } else {
-          const select = document.getElementById('selectPenjualSummary');
-          const totalPenjual = select ? Math.max(0, select.options.length - 1) : 0;
-          infoEl.innerText = totalPenjual > 1 ? `Terdeteksi ${totalPenjual} penjual. Menampilkan semua data.` : 'Menampilkan semua data.';
-        }
-      }
-
-      renderCurrentSummaryView();
-    }
-
-    function switchSummaryTab(tabIndex) {
-      currentActiveTab = tabIndex;
-      const tabBtn1 = document.getElementById('tabBtn1');
-      const tabBtn2 = document.getElementById('tabBtn2');
-
-      if (tabIndex === 1) {
-        tabBtn1.className = 'flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-blue-600 text-blue-600 bg-white font-bold transition whitespace-nowrap';
-        tabBtn2.className = 'flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy font-bold transition whitespace-nowrap';
-        document.getElementById('summarySectionTitle').innerText = '📋 Fitur 1: Kategori Berdasarkan Umur JT Asli Accurate';
-        document.getElementById('detailSectionTitle').innerText = 'Detail Piutang (Fitur 1 - Umur JT Asli Tertua)';
-      } else {
-        tabBtn2.className = 'flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-blue-600 text-blue-600 bg-white font-bold transition whitespace-nowrap';
-        tabBtn1.className = 'flex-1 min-w-[160px] py-2.5 px-3 sm:py-3 sm:px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy font-bold transition whitespace-nowrap';
-        document.getElementById('summarySectionTitle').innerText = '📈 Fitur 2: Kategori Berdasarkan Hitungan Tgl Faktur - Hari Ini';
-        document.getElementById('detailSectionTitle').innerText = 'Detail Piutang (Fitur 2 - Hitungan Faktur Tertua)';
-      }
-
-      renderCurrentSummaryView();
-    }
-
-    function calculateClientBuckets(items, isFeature1) {
-      const buckets = {
-        '< 30 Hari': { label: '< 30 Hari', totalFaktur: 0, totalPiutang: 0 },
-        '0-30 Hari': { label: '0 - 30 Hari', totalFaktur: 0, totalPiutang: 0 },
-        '31-60 Hari': { label: '31 - 60 Hari', totalFaktur: 0, totalPiutang: 0 },
-        '61-90 Hari': { label: '61 - 90 Hari', totalFaktur: 0, totalPiutang: 0 },
-        '91-120 Hari': { label: '91 - 120 Hari', totalFaktur: 0, totalPiutang: 0 },
-        '> 120 Hari': { label: '> 120 Hari', totalFaktur: 0, totalPiutang: 0 }
-      };
-
-      items.forEach(function(item) {
-        const days = isFeature1 ? item.umurJtNum : item.umurFakturDays;
-        if (days < 0) {
-          buckets['< 30 Hari'].totalFaktur++;
-          buckets['< 30 Hari'].totalPiutang += item.sisaPiutang;
-        } else if (days >= 0 && days <= 30) {
-          buckets['0-30 Hari'].totalFaktur++;
-          buckets['0-30 Hari'].totalPiutang += item.sisaPiutang;
-        } else if (days >= 31 && days <= 60) {
-          buckets['31-60 Hari'].totalFaktur++;
-          buckets['31-60 Hari'].totalPiutang += item.sisaPiutang;
-        } else if (days >= 61 && days <= 90) {
-          buckets['61-90 Hari'].totalFaktur++;
-          buckets['61-90 Hari'].totalPiutang += item.sisaPiutang;
-        } else if (days >= 91 && days <= 120) {
-          buckets['91-120 Hari'].totalFaktur++;
-          buckets['91-120 Hari'].totalPiutang += item.sisaPiutang;
-        } else if (days > 120) {
-          buckets['> 120 Hari'].totalFaktur++;
-          buckets['> 120 Hari'].totalPiutang += item.sisaPiutang;
-        }
-      });
-
-      let totalFaktur = 0;
-      let totalPiutang = 0;
-      Object.keys(buckets).forEach(function(k) {
-        totalFaktur += buckets[k].totalFaktur;
-        totalPiutang += buckets[k].totalPiutang;
-      });
-
-      return {
-        buckets: buckets,
-        totals: { totalFaktur: totalFaktur, totalPiutang: totalPiutang }
-      };
-    }
-
-    function renderCurrentSummaryView() {
-      const isFeature1 = (currentActiveTab === 1);
-
-      let items = rawARData.slice();
-      if (selectedPenjualSummary !== '') {
-        items = items.filter(item => String(item.namaPenjual || '').trim().toUpperCase() === selectedPenjualSummary.toUpperCase());
-      }
-
-      items.sort((a, b) => {
-        const valA = isFeature1 ? a.umurJtNum : a.umurFakturDays;
-        const valB = isFeature1 ? b.umurJtNum : b.umurFakturDays;
-        if (valB !== valA) return valB - valA;
-        return String(a.namaPelanggan || '').toLowerCase().localeCompare(String(b.namaPelanggan || '').toLowerCase());
-      });
-
-      const activeFeatureData = calculateClientBuckets(items, isFeature1);
-
-      const bucketTbody = document.getElementById('summaryBucketTbody');
-      bucketTbody.innerHTML = '';
-
-      const orderedKeys = ['< 30 Hari', '0-30 Hari', '31-60 Hari', '61-90 Hari', '91-120 Hari', '> 120 Hari'];
-      
-      const pieLabels = [];
-      const pieDataValues = [];
-      const colors = ['#6b7280', '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#881337'];
-
-      orderedKeys.forEach((key) => {
-        const b = activeFeatureData.buckets[key];
-        if (b) {
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-gray-100 transition border-b';
-          tr.innerHTML = `
-            <td class="p-2 border border-gray-200 font-bold text-gray-700 text-left">${b.label}</td>
-            <td class="p-2 border border-gray-200 font-semibold">${b.totalFaktur} lembar</td>
-            <td class="p-2 border border-gray-200 font-bold text-navy">Rp ${formatRupiah(b.totalPiutang)}</td>
-          `;
-          bucketTbody.appendChild(tr);
-
-          pieLabels.push(b.label);
-          pieDataValues.push(b.totalPiutang);
-        }
-      });
-
-      document.getElementById('sumTotalBucketFaktur').innerText = activeFeatureData.totals.totalFaktur + ' lembar';
-      document.getElementById('sumTotalBucketPiutang').innerText = 'Rp ' + formatRupiah(activeFeatureData.totals.totalPiutang);
-
-      renderPieChart(pieLabels, pieDataValues, colors);
-
-      const detailTbody = document.getElementById('summaryDetailTbody');
-      detailTbody.innerHTML = '';
-
-      document.getElementById('detailCountBadge').innerText = items.length + ' faktur';
-
-      if (items.length === 0) {
-        detailTbody.innerHTML = '<tr><td colspan="10" class="p-4 text-center text-gray-400">Tidak ada data piutang untuk filter penjual ini.</td></tr>';
-        return;
-      }
-
-      items.forEach(item => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-gray-50 transition border-b';
-        
-        const ageDisplay = isFeature1 
-          ? item.umurJtStr 
-          : (item.umurFakturDays + ' hari');
-
-        tr.innerHTML = `
-          <td class="p-2 border border-gray-200 font-bold text-red-600 whitespace-nowrap">${ageDisplay}</td>
-          <td class="p-2 border border-gray-200 font-medium">${item.noPelanggan}</td>
-          <td class="p-2 border border-gray-200 font-semibold text-gray-800 text-left whitespace-nowrap">${item.namaPelanggan}</td>
-          <td class="p-2 border border-gray-200 font-semibold">${item.noFaktur}</td>
-          <td class="p-2 border border-gray-200 whitespace-nowrap">${item.tglFaktur}</td>
-          <td class="p-2 border border-gray-200 whitespace-nowrap">${item.jatuhTempo}</td>
-          <td class="p-2 border border-gray-200 font-medium text-gray-700 whitespace-nowrap">Rp ${formatRupiah(item.nilaiFaktur)}</td>
-          <td class="p-2 border border-gray-200 font-bold text-navy whitespace-nowrap">Rp ${formatRupiah(item.sisaPiutang)}</td>
-          <td class="p-2 border border-gray-200 text-gray-600 whitespace-nowrap">${item.namaPenjual}</td>
-          <td class="p-2 border border-gray-200 text-gray-600 text-left whitespace-nowrap">${item.namaKontak}</td>
-        `;
-        detailTbody.appendChild(tr);
-      });
-    }
-
-    function renderPieChart(labels, dataValues, bgColors) {
-      const ctx = document.getElementById('summaryPieChart').getContext('2d');
-
-      if (myPieChartInstance) {
-        myPieChartInstance.destroy();
-      }
-
-      myPieChartInstance = new Chart(ctx, {
-        type: 'pie',
-        data: {
-          labels: labels,
-          datasets: [{
-            data: dataValues,
-            backgroundColor: bgColors,
-            borderWidth: 1
-          }]
-        },
-        options: {
-          responsive: true,
-          plugins: {
-            legend: {
-              position: 'bottom',
-              labels: {
-                boxWidth: 10,
-                font: { size: 10 }
-              }
-            },
-            tooltip: {
-              callbacks: {
-                label: function(context) {
-                  const val = context.raw || 0;
-                  return context.label + ': Rp ' + formatRupiah(val);
-                }
-              }
-            }
-          }
-        }
-      });
-    }
-
-    function buildFilterEntities() {
-      const entityMap = new Map();
-      rawARData.forEach(item => {
-        const key = `${item.noPelanggan} | ${item.namaPelanggan} | ${item.namaKontak}`;
-        if (!entityMap.has(key)) {
-          entityMap.set(key, {
-            noPelanggan: item.noPelanggan,
-            namaPelanggan: item.namaPelanggan,
-            namaKontak: item.namaKontak,
-            label: key
-          });
-        }
-      });
-
-      searchEntities = Array.from(entityMap.values());
-      selectedEntities = new Set();
-      renderSearchDropdown();
-    }
-
-    function renderSearchDropdown() {
-      const dropdown = document.getElementById('searchDropdown');
-      dropdown.innerHTML = '';
-
-      searchEntities.forEach((ent, index) => {
-        const isChecked = selectedEntities.has(ent.label);
-        const div = document.createElement('div');
-        div.className = 'flex items-center space-x-2 p-1.5 hover:bg-gray-100 rounded text-xs border-b border-gray-100 last:border-none min-w-max';
-
-        const cb = document.createElement('input');
-        cb.type = 'checkbox';
-        cb.id = 'ent_' + index;
-        cb.checked = isChecked;
-        cb.className = 'rounded flex-shrink-0 cursor-pointer';
-        cb.onchange = function() {
-          toggleFilterEntity(ent.label, this.checked);
-        };
-
-        const lbl = document.createElement('label');
-        lbl.htmlFor = 'ent_' + index;
-        lbl.className = 'cursor-pointer font-medium text-gray-700 whitespace-nowrap';
-        lbl.textContent = ent.label;
-
-        div.appendChild(cb);
-        div.appendChild(lbl);
-        dropdown.appendChild(div);
-      });
-
-      updateFilterCountText();
-    }
-
-    function filterSearchDropdown() {
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      const dropdown = document.getElementById('searchDropdown');
-      const items = dropdown.children;
-
-      for (let i = 0; i < searchEntities.length; i++) {
-        const ent = searchEntities[i];
-        if (ent.label.toLowerCase().includes(q)) {
-          items[i].style.display = 'flex';
-        } else {
-          items[i].style.display = 'none';
-        }
-      }
-    }
-
-    function toggleFilterEntity(label, isChecked) {
-      if (isChecked) {
-        selectedEntities.add(label);
-      } else {
-        selectedEntities.delete(label);
-      }
-      updateFilterCountText();
-      renderARTable();
-    }
-
-    function selectAllFilters(status) {
-      if (status) {
-        selectedEntities = new Set(searchEntities.map(e => e.label));
-      } else {
-        selectedEntities.clear();
-      }
-      renderSearchDropdown();
-      renderARTable();
-    }
-
-    function updateFilterCountText() {
-      document.getElementById('selectedFilterCount').innerText = `${selectedEntities.size} dari ${searchEntities.length} entitas terpilih`;
-    }
-
-    function renderARTable() {
-      const tbody = document.getElementById('arTableBody');
-      const headerCb = document.getElementById('headerCheckbox');
-      if (headerCb) headerCb.checked = false;
-      tbody.innerHTML = '';
-
-      const filteredItems = rawARData.filter(item => {
-        const key = `${item.noPelanggan} | ${item.namaPelanggan} | ${item.namaKontak}`;
-        return selectedEntities.has(key);
-      });
-
-      if (filteredItems.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="11" class="text-center py-8 text-gray-400">Silakan cari dan centang entitas pelanggan di atas terlebih dahulu.</td></tr>';
-        updateCalculations();
-        return;
-      }
-
-      filteredItems.forEach((item, idx) => {
-        const tr = document.createElement('tr');
-        tr.className = 'border-b hover:bg-gray-50 transition cursor-pointer';
-        tr.onclick = function(e) {
-          handleRowClick(e, this);
-        };
-        tr.innerHTML = `
-          <td class="p-2.5 text-center">
-            <input type="checkbox" class="row-checkbox cursor-pointer" data-index="${idx}" onchange="handleCheckboxChange(this)">
-          </td>
-          <td class="p-2.5 text-center font-semibold text-gray-800 whitespace-nowrap">${item.noFaktur}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${item.tglFaktur}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${item.jatuhTempo}</td>
-          <td class="p-2.5 text-center font-medium whitespace-nowrap">${formatRupiah(item.nilaiFaktur)}</td>
-          <td class="p-2.5 text-center font-semibold text-blue-900 whitespace-nowrap">${formatRupiah(item.sisaPiutang)}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${item.umurJt}</td>
-          <td class="p-2.5 text-center font-medium whitespace-nowrap">${item.namaPelanggan}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${item.namaPenjual}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${item.namaKontak}</td>
-          <td class="p-2.5 text-center whitespace-nowrap">${item.tanggalJt}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      updateCalculations();
-    }
-
-    function handleRowClick(event, trElement) {
-      if (event.target && event.target.type === 'checkbox') return;
-
-      const selection = window.getSelection ? window.getSelection().toString() : '';
-      if (selection && selection.length > 0) return;
-
-      const cb = trElement.querySelector('.row-checkbox');
-      if (cb) {
-        cb.checked = !cb.checked;
-        updateRowVisual(trElement, cb.checked);
-        updateCalculations();
-      }
-    }
-
-    function handleCheckboxChange(cbElement) {
-      const trElement = cbElement.closest('tr');
-      if (trElement) {
-        updateRowVisual(trElement, cbElement.checked);
-      }
-      updateCalculations();
-    }
-
-    function updateRowVisual(trElement, isChecked) {
-      if (isChecked) {
-        trElement.classList.add('bg-blue-50/90');
-        trElement.classList.remove('hover:bg-gray-50');
-      } else {
-        trElement.classList.remove('bg-blue-50/90');
-        trElement.classList.add('hover:bg-gray-50');
-      }
-    }
-
-    function toggleSelectAllRows(forcedStatus) {
-      const checkboxes = document.querySelectorAll('.row-checkbox');
-      const headerCb = document.getElementById('headerCheckbox');
-      const isChecked = forcedStatus !== undefined ? forcedStatus : !headerCb.checked;
-      headerCb.checked = isChecked;
-
-      checkboxes.forEach(cb => {
-        cb.checked = isChecked;
-        const tr = cb.closest('tr');
-        if (tr) updateRowVisual(tr, isChecked);
-      });
-      updateCalculations();
-    }
-
-    function updateCalculations() {
-      const allCheckboxes = document.querySelectorAll('.row-checkbox');
-      const checkboxes = document.querySelectorAll('.row-checkbox:checked');
-      const headerCb = document.getElementById('headerCheckbox');
-      if (headerCb) {
-        headerCb.checked = allCheckboxes.length > 0 && checkboxes.length === allCheckboxes.length;
-      }
-
-      let totalNilai = 0;
-      let totalSisa = 0;
-      let totalJT = 0;
-      let hasJTData = false;
-
-      const filteredItems = rawARData.filter(item => {
-        const key = `${item.noPelanggan} | ${item.namaPelanggan} | ${item.namaKontak}`;
-        return selectedEntities.has(key);
-      });
-
-      checkboxes.forEach(cb => {
-        const idx = parseInt(cb.getAttribute('data-index'));
-        const item = filteredItems[idx];
-        if (item) {
-          totalNilai += item.nilaiFaktur;
-          totalSisa += item.sisaPiutang;
-
-          const days = parseInt(item.umurJt) || 0;
-          if (days >= 0) {
-            totalJT += item.sisaPiutang;
-            hasJTData = true;
-          }
-        }
-      });
-
-      document.getElementById('sumNilaiFaktur').innerText = 'Rp ' + formatRupiah(totalNilai);
-      document.getElementById('sumSisaPiutang').innerText = 'Rp ' + formatRupiah(totalSisa);
-      document.getElementById('sumPiutangJT').innerText = hasJTData ? 'Rp ' + formatRupiah(totalJT) : '-';
-    }
-
-    function formatRupiah(num) {
-      if (isNaN(num) || num === null) return '0';
-      return Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-    }
-
-    function extractCustomerNamesFromSelection(selectedData) {
-      const uniqueNames = [...new Set(selectedData.map(item => String(item.namaPelanggan || '').trim()).filter(Boolean))];
-      if (uniqueNames.length === 0) return 'Pelanggan';
-      return uniqueNames.join(', ');
-    }
-
-    function updateGreetingContent(selectedData) {
-      const customerNames = extractCustomerNamesFromSelection(selectedData);
-      const salutationEl = document.getElementById('previewGreetingSalutation');
-      const bodyEl = document.getElementById('previewGreetingBody');
-
-      if (salutationEl) {
-        salutationEl.innerText = `Yth. Bapak/Ibu ${customerNames},`;
-      }
-      if (bodyEl) {
-        bodyEl.innerText = `Bersama ini kami lampirkan rincian ${selectedData.length} faktur tagihan / piutang yang tercatat pada sistem PT PRIMA TUNGGAL MANDIRI sebagai berikut:`;
-      }
-    }
-
-    function applyGreetingUI(isEnabled) {
-      const box = document.getElementById('previewGreetingBox');
-      const cb = document.getElementById('toggleGreetingCheckbox');
-      if (cb) cb.checked = isEnabled;
-      if (box) box.classList.toggle('hidden', !isEnabled);
-    }
-
-    function applyClosingUI(isEnabled) {
-      const box = document.getElementById('previewClosingBox');
-      const cb = document.getElementById('toggleClosingCheckbox');
-      if (cb) cb.checked = isEnabled;
-      if (box) box.classList.toggle('hidden', !isEnabled);
-    }
-
-    function toggleGreetingFeature(isEnabled) {
-      isGreetingEnabled = Boolean(isEnabled);
-      localStorage.setItem('ptm_ar_greeting_enabled', String(isGreetingEnabled));
-      applyGreetingUI(isGreetingEnabled);
-      invalidateShareCache();
-    }
-
-    function toggleClosingFeature(isEnabled) {
-      isClosingEnabled = Boolean(isEnabled);
-      localStorage.setItem('ptm_ar_closing_enabled', String(isClosingEnabled));
-      applyClosingUI(isClosingEnabled);
-      invalidateShareCache();
-    }
-
-    function getSelectedBankStrings() {
-      const selectedBanks = [];
-      document.querySelectorAll('#bankContainer .bank-item').forEach(item => {
-        const cb = item.querySelector('input[type="checkbox"]');
-        const lbl = item.querySelector('.bank-label-text') || item.querySelector('label');
-        if (cb && cb.checked && lbl) {
-          selectedBanks.push(lbl.innerText.trim());
-        }
-      });
-      return selectedBanks;
-    }
-
-    function handleBankSelectionChange(cbElement) {
-      if (cbElement) {
-        const box = cbElement.parentElement && cbElement.parentElement.querySelector('.bank-check-box');
-        if (box) {
-          box.classList.toggle('is-checked', cbElement.checked);
-        }
-      }
-      invalidateShareCache();
-      renderWatermarkOverlay();
-    }
-
-    function getWatermarkTileData() {
-      const activeBanks = getSelectedBankStrings();
-      const cacheKey = activeBanks.join('||');
-
-      if (watermarkTileCache.key === cacheKey && watermarkTileCache.tileCanvas) {
-        return watermarkTileCache;
-      }
-
-      const angleDeg = -35;                              
-      const companyFontSize = 10;                        
-      const bankFontSize = 9.5;                          
-      const lineHeight = 12;                             
-      const watermarkColor = 'rgba(38, 84, 138, 0.22)';  
-      const minGapAlong = 28;                            
-      const minGapPerp = 68;                       
-
-      const angleRad = angleDeg * Math.PI / 180;
-      const cosA = Math.abs(Math.cos(angleRad));
-      const sinA = Math.abs(Math.sin(angleRad));
-
-      const measureCanvas = document.createElement('canvas');
-      const mctx = measureCanvas.getContext('2d');
-      mctx.font = `700 ${companyFontSize}px Inter, sans-serif`;
-      let maxTextW = mctx.measureText('PT PRIMA TUNGGAL MANDIRI').width;
-
-      if (activeBanks.length > 0) {
-        mctx.font = `600 ${bankFontSize}px Inter, sans-serif`;
-        for (let i = 0; i < activeBanks.length; i++) {
-          const w = mctx.measureText(activeBanks[i]).width;
-          if (w > maxTextW) maxTextW = w;
-        }
-      }
-
-      const totalLines = 1 + activeBanks.length;
-      const blockH = totalLines * lineHeight;
-
-      const minStepAlong = maxTextW + minGapAlong;
-      const requiredPerp = Math.max(minGapPerp, blockH + 26, minStepAlong * sinA * cosA);
-
-      const tileW = Math.ceil(requiredPerp / sinA);
-      const tileH = Math.ceil(requiredPerp / cosA);
-
-      const dpr = 2;
-      const tileCanvas = document.createElement('canvas');
-      tileCanvas.width = tileW * dpr;
-      tileCanvas.height = tileH * dpr;
-
-      const tctx = tileCanvas.getContext('2d');
-      tctx.scale(dpr, dpr);
-      tctx.textAlign = 'center';
-      tctx.textBaseline = 'middle';
-      tctx.fillStyle = watermarkColor;
-
-      const startY = -((totalLines - 1) * lineHeight) / 2;
-
-      for (let ox = -1; ox <= 1; ox++) {
-        for (let oy = -1; oy <= 1; oy++) {
-          tctx.save();
-          tctx.translate((tileW / 2) + (ox * tileW), (tileH / 2) + (oy * tileH));
-          tctx.rotate(angleRad);
-
-          tctx.font = `700 ${companyFontSize}px Inter, sans-serif`;
-          tctx.fillText('PT PRIMA TUNGGAL MANDIRI', 0, startY);
-
-          if (activeBanks.length > 0) {
-            tctx.font = `600 ${bankFontSize}px Inter, sans-serif`;
-            for (let bIdx = 0; bIdx < activeBanks.length; bIdx++) {
-              tctx.fillText(activeBanks[bIdx], 0, startY + ((bIdx + 1) * lineHeight));
-            }
-          }
-
-          tctx.restore();
-        }
-      }
-
-      watermarkTileCache.key = cacheKey;
-      watermarkTileCache.tileCanvas = tileCanvas;
-      watermarkTileCache.dataUrl = tileCanvas.toDataURL('image/png');
-      watermarkTileCache.tileW = tileW;
-      watermarkTileCache.tileH = tileH;
-	  watermarkTileCache.dpr = dpr;
-
-      return watermarkTileCache;
-    }
-
-    function renderWatermarkOverlay() {
-      const overlay = document.getElementById('watermarkOverlay');
-      if (!overlay) return;
-
-      if (!hasWatermarkAccess) {
-        overlay.classList.add('hidden');
-        return;
-      }
-
-      const tile = getWatermarkTileData();
-      overlay.style.backgroundImage = `url("${tile.dataUrl}")`;
-      overlay.style.backgroundRepeat = 'repeat';
-      overlay.style.backgroundSize = `${tile.tileW}px ${tile.tileH}px`;
-      overlay.style.backgroundPosition = '0 0';
-      overlay.classList.remove('hidden');
-    }
-
-    function compositeWatermarkOnCanvas(targetCanvas, logicalWidth) {
-      if (!hasWatermarkAccess || !targetCanvas) return;
-      const tile = getWatermarkTileData();
-      if (!tile || !tile.tileCanvas) return;
-
-      const ctx = targetCanvas.getContext('2d');
-      const pattern = ctx.createPattern(tile.tileCanvas, 'repeat');
-      if (!pattern) return;
-
-      const baseWidth = logicalWidth || 1000;
-      const tileDpr = tile.dpr || 2;
-      const actualScale = targetCanvas.width / baseWidth;
-      const patternScale = actualScale / tileDpr;
-
-      ctx.save();
-      ctx.setTransform(patternScale, 0, 0, patternScale, 0, 0);
-      ctx.fillStyle = pattern;
-      ctx.fillRect(0, 0, targetCanvas.width / patternScale, targetCanvas.height / patternScale);
-      ctx.restore();
-    }
-
-    function buildWhatsAppGreetingText() {
-      const customerNames = extractCustomerNamesFromSelection(currentPreviewData);
-      const totalSisa = document.getElementById('prevTotalSisa') ? document.getElementById('prevTotalSisa').innerText : 'Rp 0';
-      const totalJT = document.getElementById('prevTotalJT') ? document.getElementById('prevTotalJT').innerText : '-';
-      const closingEl = document.getElementById('previewClosingText');
-      const customClosing = closingEl ? closingEl.innerText.trim() : 'Mohon mengirimkan bukti transfer setelah melakukan pembayaran. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.';
-
-      const activeBanks = getSelectedBankStrings();
-
-      let text = `Yth. Bapak/Ibu *${customerNames}*,\n\n`;
-      text += `Berikut kami sampaikan rincian *${currentPreviewData.length} faktur* tagihan *PT PRIMA TUNGGAL MANDIRI* dengan *Total Sisa Piutang: ${totalSisa}*`;
-      if (!isInvUser && totalJT !== '-') {
-        text += ` (Jatuh Tempo: *${totalJT}*)`;
-      }
-      text += `.\n\n`;
-
-      if (activeBanks.length > 0) {
-        text += `Pembayaran dapat ditransfer melalui rekening:\n`;
-        activeBanks.forEach(b => {
-          text += `• *${b}*\n`;
-        });
-        text += `a.n *PT PRIMA TUNGGAL MANDIRI*\n\n`;
-      }
-
-      text += customClosing;
-      return text;
-    }
-
-    function copyGreetingTextToClipboard() {
-      const text = buildWhatsAppGreetingText();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-          showToast('Teks pengantar & penutup WhatsApp berhasil disalin!', 'success');
-        }).catch(() => {
-          showToast('Gagal menyalin teks secara otomatis.', 'error');
-        });
-      } else {
-        showToast('Peramban tidak mendukung salin teks otomatis.', 'warning');
-      }
-    }
-
-    function togglePreviewColumnBox(forceState) {
-      isPreviewColumnBoxOpen = forceState !== undefined ? forceState : !isPreviewColumnBoxOpen;
-      const container = document.getElementById('columnToggleContainer');
-      const icon = document.getElementById('previewColToggleIcon');
-      if (isPreviewColumnBoxOpen) {
-        container.classList.remove('hidden');
-        container.classList.add('flex');
-        icon.innerText = '▼';
-      } else {
-        container.classList.add('hidden');
-        container.classList.remove('flex');
-        icon.innerText = '▶';
-      }
-    }
-
-    function openPreviewModal() {
-      const checkboxes = document.querySelectorAll('.row-checkbox:checked');
-      if (checkboxes.length === 0) {
-        showToast('Silakan pilih/centang minimal satu baris data piutang terlebih dahulu.', 'warning');
-        return;
-      }
-
-      const prevWaktuEl = document.getElementById('prevWaktuPembaruan');
-      if (prevWaktuEl) {
-        prevWaktuEl.innerText = 'Pembaruan Data: ' + waktuPembaruanData;
-      }
-
-      const filteredItems = rawARData.filter(item => {
-        const key = `${item.noPelanggan} | ${item.namaPelanggan} | ${item.namaKontak}`;
-        return selectedEntities.has(key);
-      });
-
-      const selectedData = [];
-      checkboxes.forEach(cb => {
-        const idx = parseInt(cb.getAttribute('data-index'));
-        if (filteredItems[idx]) selectedData.push(filteredItems[idx]);
-      });
-
-      currentPreviewData = selectedData;
-
-      const previewRowsHtml = [];
-      let lastMonthYear = '';
-      let sumNilai = 0;
-      let sumSisa = 0;
-      let sumJT = 0;
-      let hasJT = false;
-
-      selectedData.forEach((item, index) => {
-        sumNilai += item.nilaiFaktur;
-        sumSisa += item.sisaPiutang;
-
-        const days = parseInt(item.umurJt) || 0;
-        if (days >= 0) {
-          sumJT += item.sisaPiutang;
-          hasJT = true;
-        }
-
-        const dateParts = item.tglFaktur.split(' ');
-        const currentMonthYear = dateParts.length >= 3 ? `${dateParts[1]} ${dateParts[2]}` : '';
-
-        if (index > 0 && currentMonthYear && lastMonthYear && currentMonthYear !== lastMonthYear) {
-          previewRowsHtml.push('<tr class="month-separator-row"><td colspan="10" class="py-2 bg-gray-50 border-y border-gray-200"></td></tr>');
-        }
-        lastMonthYear = currentMonthYear;
-
-        previewRowsHtml.push(`
-          <tr class="border-b border-gray-200">
-            <td class="p-1.5 border border-gray-200 text-center">${escapeHtml(item.noFaktur)}</td>
-            <td class="p-1.5 border border-gray-200 text-center whitespace-nowrap">${escapeHtml(item.tglFaktur)}</td>
-            <td class="p-1.5 border border-gray-200 text-center whitespace-nowrap">${escapeHtml(item.jatuhTempo)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${formatRupiah(item.nilaiFaktur)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${formatRupiah(item.sisaPiutang)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${escapeHtml(item.umurJt)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${escapeHtml(item.namaPelanggan)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${escapeHtml(item.namaPenjual)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${escapeHtml(item.namaKontak)}</td>
-            <td class="p-1.5 border border-gray-200 text-center">${escapeHtml(item.tanggalJt)}</td>
-          </tr>
-        `);
-      });
-
-      document.getElementById('previewTableBody').innerHTML = previewRowsHtml.join('');
-
-      document.getElementById('prevTotalNilai').innerText = 'Rp ' + formatRupiah(sumNilai);
-      document.getElementById('prevTotalSisa').innerText = 'Rp ' + formatRupiah(sumSisa);
-      document.getElementById('prevTotalJT').innerText = hasJT ? 'Rp ' + formatRupiah(sumJT) : '-';
-
-      updateGreetingContent(selectedData);
-      applyGreetingUI(isGreetingEnabled);
-      applyClosingUI(isClosingEnabled);
-
-      columnVisibilityState = [true, true, true, true, true, true, true, true, true, true];
-      togglePreviewColumnBox(false);
-      renderColumnToggleCheckboxes();
-      applyColumnVisibility();
-
-      renderBankOptions();
-      invalidateShareCache();
-      updateShareAndCopyButtonsVisibility();
-      renderWatermarkOverlay();
-
-      document.getElementById('previewModal').classList.remove('hidden');
-    }
-
-    function renderColumnToggleCheckboxes() {
-      const container = document.getElementById('columnToggleContainer');
-      if (!container) return;
-
-      let activeCount = 0;
-      const htmlParts = previewColumns.map((col, idx) => {
-        const isChecked = columnVisibilityState[idx];
-        if (isChecked) activeCount++;
-        const stateCls = isChecked
-          ? 'bg-blue-50 border-blue-300 text-blue-900'
-          : 'bg-gray-100 border-gray-300 text-gray-500';
-        return `
-          <label class="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-medium cursor-pointer transition select-none ${stateCls}">
-            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="togglePreviewColumn(${idx}, this.checked)" class="rounded text-blue-600 focus:ring-blue-500 h-3.5 w-3.5">
-            <span>${col.label}</span>
-          </label>
-        `;
-      });
-
-      container.innerHTML = htmlParts.join('');
-
-      const badge = document.getElementById('previewColCountBadge');
-      if (badge) {
-        badge.innerText = `${activeCount}/${previewColumns.length} tampil`;
-      }
-    }
-
-    function togglePreviewColumn(index, isVisible) {
-      columnVisibilityState[index] = isVisible;
-      invalidateShareCache();
-      renderColumnToggleCheckboxes();
-      applyColumnVisibility();
-    }
-
-    function toggleAllPreviewColumns(status) {
-      columnVisibilityState = columnVisibilityState.map(() => status);
-      invalidateShareCache();
-      renderColumnToggleCheckboxes();
-      applyColumnVisibility();
-    }
-
-    function applyColumnVisibility() {
-      let visibleCount = 0;
-
-      const ths = document.querySelectorAll('#exportContainer table thead th');
-      ths.forEach((th, idx) => {
-        if (columnVisibilityState[idx]) {
-          th.style.display = '';
-          visibleCount++;
-        } else {
-          th.style.display = 'none';
-        }
-      });
-
-      const trs = document.querySelectorAll('#previewTableBody tr');
-      trs.forEach(tr => {
-        if (tr.classList.contains('month-separator-row')) {
-          const td = tr.querySelector('td');
-          if (td) {
-            td.colSpan = visibleCount || 1;
-            tr.style.display = visibleCount === 0 ? 'none' : '';
-          }
-        } else {
-          const tds = tr.children;
-          for (let i = 0; i < tds.length; i++) {
-            if (columnVisibilityState[i]) {
-              tds[i].style.display = '';
-            } else {
-              tds[i].style.display = 'none';
-            }
-          }
-        }
-      });
-    }
-
-    function renderBankOptions() {
-      const container = document.getElementById('bankContainer');
-      if (!container) return;
-
-      if (bankOptions.length === 0) {
-        container.innerHTML = '<p class="text-gray-400 italic">Tidak ada informasi rekening bank.</p>';
-        return;
-      }
-
-      const itemsHtml = [];
-      bankOptions.forEach((opt, idx) => {
-        opt.banks.forEach((bankStr, bIdx) => {
-          const isChecked = true;
-          const isDisabled = opt.isLocked ? 'disabled' : '';
-          const cursorCls = opt.isLocked ? 'cursor-default' : 'cursor-pointer';
-          const boxStateCls = `${isChecked ? 'is-checked' : ''} ${opt.isLocked ? 'is-locked' : ''}`.trim();
-
-          itemsHtml.push(`
-            <div class="bank-item">
-              <label for="bank_${idx}_${bIdx}" class="inline-flex items-center gap-2 ${cursorCls} select-none">
-                <input type="checkbox" id="bank_${idx}_${bIdx}" ${isChecked ? 'checked' : ''} ${isDisabled} onchange="handleBankSelectionChange(this)" data-html2canvas-ignore="true" class="sr-only">
-                <span class="bank-check-box ${boxStateCls}" aria-hidden="true">
-                  <span class="bank-check-mark"></span>
-                </span>
-                <span class="bank-label-text font-medium text-gray-700 leading-4">${escapeHtml(bankStr)}</span>
-              </label>
-            </div>
-          `);
-        });
-      });
-
-      container.innerHTML = itemsHtml.join('');
-    }
-
-    function closePreviewModal() {
-      document.getElementById('previewModal').classList.add('hidden');
-    }
-
-    function generateFileName(selectedData) {
-      const uniqueCustomers = [...new Set(selectedData.map(item => item.namaPelanggan.trim()))].filter(Boolean);
-      
-      let custStr = 'Data_AR';
-      if (uniqueCustomers.length === 1) {
-        custStr = uniqueCustomers[0];
-      } else if (uniqueCustomers.length > 1) {
-        custStr = `${uniqueCustomers[0]}_dll`;
-      }
-      
-      custStr = custStr.replace(/[/\\?%*:|"<>]/g, '');
-
-      const today = new Date();
-      const dd = String(today.getDate()).padStart(2, '0');
-      const mm = String(today.getMonth() + 1).padStart(2, '0');
-      const yyyy = today.getFullYear();
-      const dateStr = `${dd}-${mm}-${yyyy}`;
-
-      return `${custStr} - ${dateStr}.png`;
-    }
-
-    function generatePreviewCanvas() {
-      const element = document.getElementById('exportContainer');
-      const originalWidth = element.style.width;
-      const originalMinWidth = element.style.minWidth;
-
-      const bankItems = document.querySelectorAll('#bankContainer .bank-item');
-      const hiddenBankItems = [];
-
-      bankItems.forEach(item => {
-        const cb = item.querySelector('input[type="checkbox"]');
-        if (cb && !cb.checked) {
-          item.style.display = 'none';
-          hiddenBankItems.push(item);
-        }
-      });
-
-      element.style.width = '1000px';
-      element.style.minWidth = '1000px';
-      const logicalWidth = element.offsetWidth || 1000;
-
-      return html2canvas(element, {
-        scale: 2,
-        backgroundColor: '#ffffff',
-        windowWidth: 1200
-      }).then(canvas => {
-        element.style.width = originalWidth;
-        element.style.minWidth = originalMinWidth;
-        hiddenBankItems.forEach(item => {
-          item.style.display = '';
-        });
-        compositeWatermarkOnCanvas(canvas, logicalWidth);
-        return canvas;
-      }).catch(err => {
-        element.style.width = originalWidth;
-        element.style.minWidth = originalMinWidth;
-        hiddenBankItems.forEach(item => {
-          item.style.display = '';
-        });
-        throw err;
-      });
-    }
-
-    function canvasToBlob(canvas) {
-      return new Promise((resolve, reject) => {
-        canvas.toBlob(blob => {
-          if (blob) resolve(blob);
-          else reject(new Error('Gagal mengonversi gambar ke format file.'));
-        }, 'image/png');
-      });
-    }
-
-    async function copyImageToClipboardPC() {
-      const btnCopy = document.getElementById('btnCopyImagePC');
-      const btnCopyText = document.getElementById('btnCopyImagePCText');
-
-      try {
-        if (btnCopy) btnCopy.disabled = true;
-        if (btnCopyText) btnCopyText.innerText = 'Menyalin...';
-
-        const blobPromise = generatePreviewCanvas().then(canvas => canvasToBlob(canvas));
-
-        try {
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': blobPromise })
-          ]);
-        } catch (directErr) {
-          const resolvedBlob = await blobPromise;
-          await navigator.clipboard.write([
-            new ClipboardItem({ 'image/png': resolvedBlob })
-          ]);
-        }
-
-        if (btnCopy) btnCopy.disabled = false;
-        if (btnCopyText) btnCopyText.innerText = 'Salin Gambar (Copy)';
-        showToast('Gambar berhasil disalin ke Clipboard! Silakan tekan Ctrl+V di WhatsApp.', 'success', 4500);
-      } catch (err) {
-        if (btnCopy) btnCopy.disabled = false;
-        if (btnCopyText) btnCopyText.innerText = 'Salin Gambar (Copy)';
-        showToast('Peramban membatasi akses Clipboard gambar. Mengunduh gambar secara otomatis.', 'warning');
-        downloadAsImage();
-      }
-    }
-
-    async function shareAsImage() {
-      const btnShare = document.getElementById('btnShareImage');
-      const btnShareText = document.getElementById('btnShareText');
-
-      try {
-        const sharePayload = {
-          title: 'Informasi Piutang - PT PRIMA TUNGGAL MANDIRI'
-        };
-        if (isGreetingEnabled || isClosingEnabled) {
-          sharePayload.text = buildWhatsAppGreetingText();
-        }
-
-        if (cachedShareFile) {
-          sharePayload.files = [cachedShareFile];
-          await navigator.share(sharePayload);
-          return;
-        }
-
-        if (btnShare) btnShare.disabled = true;
-        if (btnShareText) btnShareText.innerText = 'Menyiapkan...';
-
-        const canvas = await generatePreviewCanvas();
-        const blob = await canvasToBlob(canvas);
-        const fileName = generateFileName(currentPreviewData);
-        const file = new File([blob], fileName, { type: 'image/png' });
-
-        cachedShareFile = file;
-
-        if (btnShare) btnShare.disabled = false;
-        if (btnShareText) btnShareText.innerText = 'Bagikan Langsung';
-
-        sharePayload.files = [file];
-        await navigator.share(sharePayload);
-      } catch (err) {
-        if (btnShare) btnShare.disabled = false;
-
-        if (err && err.name === 'AbortError') {
-          if (btnShareText) btnShareText.innerText = 'Bagikan Langsung';
-          return;
-        }
-
-        if (err && err.name === 'NotAllowedError' && cachedShareFile) {
-          if (btnShareText) btnShareText.innerText = 'Ketuk Sekali Lagi';
-          showToast('Gambar siap! Silakan ketuk tombol Bagikan sekali lagi.', 'info');
-          return;
-        }
-
-        if (btnShareText) btnShareText.innerText = 'Bagikan Langsung';
-        showToast('Peramban membatasi fitur Bagikan Langsung. Mengalihkan ke Unduh Gambar.', 'warning');
-        downloadAsImage();
-      }
-    }
-
-    function downloadAsImage() {
-      const btnDownload = document.getElementById('btnDownloadImage');
-      const originalText = btnDownload ? btnDownload.innerText : 'Unduh Gambar';
-      if (btnDownload) {
-        btnDownload.disabled = true;
-        btnDownload.innerText = 'Mengunduh...';
-      }
-
-      generatePreviewCanvas().then(canvas => {
-        if (btnDownload) {
-          btnDownload.disabled = false;
-          btnDownload.innerText = originalText;
-        }
-        const fileName = generateFileName(currentPreviewData);
-        const link = document.createElement('a');
-        link.download = fileName;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
-        showToast('Gambar berhasil diunduh: ' + fileName, 'success');
-      }).catch(err => {
-        if (btnDownload) {
-          btnDownload.disabled = false;
-          btnDownload.innerText = originalText;
-        }
-        showToast('Gagal membuat gambar: ' + err.message, 'error');
-      });
-    }
-
-    function openChangePasswordModal() {
-      document.getElementById('oldPass').value = '';
-      document.getElementById('newPass').value = '';
-      document.getElementById('changePassMsg').classList.add('hidden');
-      document.getElementById('changePassModal').classList.remove('hidden');
-    }
-
-    function closeChangePasswordModal() {
-      document.getElementById('changePassModal').classList.add('hidden');
-    }
-
-    function submitChangePassword() {
-      const oldP = document.getElementById('oldPass').value.trim();
-      const newP = document.getElementById('newPass').value.trim();
-      const msg = document.getElementById('changePassMsg');
-
-      if (!oldP || !newP) {
-        msg.className = 'text-xs text-center text-red-500';
-        msg.innerText = 'Harap isi semua kolom!';
-        msg.classList.remove('hidden');
-        showToast('Harap isi sandi lama dan sandi baru!', 'warning');
-        return;
-      }
-
-      google.script.run
-        .withSuccessHandler(function(res) {
-          msg.classList.remove('hidden');
-          if (res.success) {
-            msg.className = 'text-xs text-center text-green-600';
-            msg.innerText = res.message;
-            showToast(res.message, 'success');
-            setTimeout(closeChangePasswordModal, 1200);
-          } else {
-            msg.className = 'text-xs text-center text-red-500';
-            msg.innerText = res.message;
-            showToast(res.message, 'error');
-          }
-        })
-        .changePassword(currentUser, oldP, newP);
-    }
+    const ALLOWED_HOSTS = <?!= ALLOWED_HOSTS ?>;
+    const DEFAULT_REDIRECT_URL = '<?= DEFAULT_REDIRECT_URL ?>';
+    const ALLOWED_HOST = '<?= ALLOWED_HOST ?>';
+    const ALLOWED_URL = '<?= ALLOWED_URL ?>';
   </script>
+
+  <?!= include('Index-js'); ?>
+  <?!= include('Pelunasan-js'); ?>
 </body>
 </html>

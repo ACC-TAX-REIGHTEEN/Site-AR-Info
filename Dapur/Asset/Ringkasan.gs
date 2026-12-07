@@ -1,6 +1,9 @@
-function getSummaryData(username) {
-  var baseRes = getARData(username);
-  if (!baseRes || !baseRes.success || !baseRes.hasSummaryAccess) {
+function getSummaryData(token) {
+  var baseRes = getARData(token, false);
+  if (!baseRes || !baseRes.success) {
+    return baseRes || { success: false, message: 'Gagal memuat data.' };
+  }
+  if (!baseRes.hasSummaryAccess) {
     return {
       success: false,
       message: 'Akses Ditolak! Anda tidak memiliki izin untuk membuka fitur Ringkasan.'

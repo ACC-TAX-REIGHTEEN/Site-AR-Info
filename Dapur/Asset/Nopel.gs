@@ -28,15 +28,12 @@ function buildNopelPayload_(ss, userNopelPrefix, userNopelSales) {
   } else {
     try {
       var h2Value = nopelSheet.getRange('H2').getValue();
-      if (h2Value) {
-        waktuPembaruan = formatWaktuPembaruan(h2Value);
-      }
+      if (h2Value) waktuPembaruan = formatWaktuPembaruan(h2Value);
     } catch (e) {}
   }
 
   if (nopelValues.length > 1) {
     var rawRows = nopelValues.slice(1);
-
     for (var r = 0; r < rawRows.length; r++) {
       var row = rawRows[r];
       var noPelanggan = String(row[0] || '').trim();
@@ -84,7 +81,6 @@ function buildNopelPayload_(ss, userNopelPrefix, userNopelSales) {
     var nameB = b.namaPelanggan.toLowerCase();
     if (nameA < nameB) return -1;
     if (nameA > nameB) return 1;
-
     var noA = a.noPelanggan.toLowerCase();
     var noB = b.noPelanggan.toLowerCase();
     if (noA < noB) return -1;
@@ -99,39 +95,20 @@ function buildNopelPayload_(ss, userNopelPrefix, userNopelSales) {
   };
 }
 
-function getNopelData(username) {
+function getNopelData(token) {
+  var session = validateSessionToken_(token);
+  if (!session.valid) {
+    return { success: false, authExpired: true, message: session.message };
+  }
+
   var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var confSheet = ss.getSheetByName('conf');
-
-  if (!confSheet) {
-    return {
-      success: false,
-      message: 'Sheet conf tidak ditemukan!'
-    };
-  }
-
-  var confData = confSheet.getDataRange().getValues();
-  var cleanUsername = String(username || '').trim().toUpperCase();
-  var userFound = false;
-  var userNopelPrefix = '';
-  var userNopelSales = '';
-
-  for (var i = 1; i < confData.length; i++) {
-    var registeredUser = String(confData[i][0] || '').trim().toUpperCase();
-    if (registeredUser === cleanUsername) {
-      userFound = true;
-      userNopelPrefix = String(confData[i][9] || '').trim();
-      userNopelSales  = String(confData[i][10] || '').trim();
-      break;
-    }
-  }
-
-  if (!userFound || !userNopelPrefix) {
+  var userConf = getUserConf_(ss, session.cleanUsername);
+  if (!userConf.found || !userConf.hasNopelAccess) {
     return {
       success: false,
       message: 'Akses Ditolak! Anda tidak memiliki izin untuk membuka fitur Nopel.'
     };
   }
 
-  return buildNopelPayload_(ss, userNopelPrefix, userNopelSales);
+  return buildNopelPayload_(ss, userConf.userNopelPrefix, userConf.userNopelSales);
 }

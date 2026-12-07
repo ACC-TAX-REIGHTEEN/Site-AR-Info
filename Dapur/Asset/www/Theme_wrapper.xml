@@ -305,7 +305,7 @@
         if (e.touches && e.touches.length > 1) e.preventDefault();
       }, { passive: false });
 
-      frame.src = 'https://script.google.com/.../exec';
+      frame.src = 'https://script.google.com/macros/s/.../exec';
 
       function dismissSplash() {
         if (isDismissed) return;
@@ -391,7 +391,7 @@
         btnShare.style.display = canShareNow ? 'inline-flex' : 'none';
         btnDl.style.display = pendingFile ? 'inline-flex' : 'none';
         sheetFile.textContent = pendingFile
-          ? (pendingFile.name + '  Peramban memerlukan konfirmasi ketukan untuk membuka menu bagikan.')
+          ? (pendingFile.name + ' — Peramban memerlukan konfirmasi ketukan untuk membuka menu bagikan.')
           : 'Ketuk tombol di bawah untuk membuka menu bagikan perangkat.';
         backdrop.classList.add('show');
       }
