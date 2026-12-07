@@ -178,43 +178,12 @@
     return res;
   }
 
-  function pelGetArchiveStorageKey(ym) {
-    const safeUser = String(currentUser || '').trim().toUpperCase();
-    return `ptm_pel_arc_${ym}_${safeUser}`;
+  async function pelLoadArchiveFromIDB(ym) {
+    return await idbGet(getKeyPelunasanArchive(currentUser, ym));
   }
 
-  function pelLoadArchiveFromStorage(ym) {
-    try {
-      const raw = localStorage.getItem(pelGetArchiveStorageKey(ym));
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : null;
-    } catch (e) {
-      return null;
-    }
-  }
-
-  function pelSaveArchiveToStorage(ym, items) {
-    try {
-      localStorage.setItem(pelGetArchiveStorageKey(ym), JSON.stringify(items || []));
-      return true;
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function pelClearAllArchiveStorage() {
-    try {
-      const prefix = 'ptm_pel_arc_';
-      const toRemove = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i);
-        if (k && k.indexOf(prefix) === 0) {
-          toRemove.push(k);
-        }
-      }
-      toRemove.forEach(k => localStorage.removeItem(k));
-    } catch (e) {}
+  async function pelSaveArchiveToIDB(ym, items) {
+    return await idbSet(getKeyPelunasanArchive(currentUser, ym), items || []);
   }
 
   function pelInitMainTableColumnVisibility() {
@@ -356,11 +325,10 @@
     pelState.selectedGroupKeys.clear();
     pelState.expandedCombinedKeys.clear();
     pelState.pendingPreselectCustomers = null;
-    pelClearAllArchiveStorage();
     pelCloseDatePicker();
   }
 
-  function pelOnViewActivated(preselectCustomers) {
+  async function pelOnViewActivated(preselectCustomers) {
     if (preselectCustomers) {
       pelState.pendingPreselectCustomers = Array.isArray(preselectCustomers) ? preselectCustomers : [preselectCustomers];
     }
@@ -370,6 +338,11 @@
     pelState.isClosingEnabled = localStorage.getItem('ptm_pel_closing_enabled') === 'true';
 
     if (!pelState.isLoaded && !pelState.isLoading) {
+      const cached = await idbGet(getKeyPelunasanActive());
+      if (cached && Array.isArray(cached.items)) {
+        pelApplyActivePayload(cached, true);
+        return;
+      }
       pelLoadActiveData(false);
     } else if (pelState.isLoaded) {
       if (pelState.pendingPreselectCustomers) pelApplyPendingPreselect();
@@ -386,11 +359,8 @@
     if (span) span.innerText = isLoading ? 'Memuat...' : 'Segarkan';
   }
 
-  function pelForceRefresh() {
-    if (typeof clearLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
-      clearLocalChunkedCache(getLocalCacheKey('pelunasan'));
-    }
-    pelClearAllArchiveStorage();
+  async function pelForceRefresh() {
+    await idbRemove(getKeyPelunasanActive());
     pelState.archiveCacheByMonth = {};
     pelState.loadedArchiveRanges = [];
     pelState.isLoaded = false;
@@ -398,22 +368,24 @@
     pelLoadActiveData(true);
   }
 
-  function pelLoadActiveData(forceRefresh) {
-    if (!forceRefresh && typeof readLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
-      const cached = readLocalChunkedCache(getLocalCacheKey('pelunasan'), LOCAL_CACHE_TTL_MS);
-      if (cached && cached.data && Array.isArray(cached.data.items)) {
-        pelApplyActivePayload(cached.data, true);
+  async function pelLoadActiveData(forceRefresh) {
+    if (!forceRefresh) {
+      const cached = await idbGet(getKeyPelunasanActive());
+      if (cached && Array.isArray(cached.items)) {
+        pelApplyActivePayload(cached, true);
         return;
       }
     }
 
+    isServerRequestBusy = true;
     pelState.isLoading = true;
     pelSetRefreshLoading(true);
     const tbody = document.getElementById('pelTableBody');
     if (tbody) tbody.innerHTML = '<tr><td colspan="14" class="text-center py-10 text-gray-400">Mengambil data Pelunasan dari server...</td></tr>';
 
     google.script.run
-      .withSuccessHandler(function(res) {
+      .withSuccessHandler(async function(res) {
+        isServerRequestBusy = false;
         pelState.isLoading = false;
         pelSetRefreshLoading(false);
 
@@ -428,24 +400,25 @@
           return;
         }
 
-        if (typeof writeLocalChunkedCache === 'function' && typeof getLocalCacheKey === 'function') {
-          writeLocalChunkedCache(getLocalCacheKey('pelunasan'), {
-            waktuPembaruan: res.waktuPembaruan || '-',
-            todayIso: res.todayIso || pelGetClientTodayIso(),
-            cutoffIso: res.cutoffIso || pelAddDaysIso(pelGetClientTodayIso(), -45),
-            upperIso: res.upperIso || pelAddDaysIso(pelGetClientTodayIso(), 45),
-            activeMinIso: res.activeMinIso || '',
-            activeMaxIso: res.activeMaxIso || '',
-            hasArchiveDrive: Boolean(res.hasArchiveDrive),
-            availableArchiveMonths: res.availableArchiveMonths || [],
-            items: res.items || []
-          });
-        }
+        const toSave = {
+          waktuPembaruan: res.waktuPembaruan || '-',
+          todayIso: res.todayIso || pelGetClientTodayIso(),
+          cutoffIso: res.cutoffIso || pelAddDaysIso(pelGetClientTodayIso(), -45),
+          upperIso: res.upperIso || pelAddDaysIso(pelGetClientTodayIso(), 45),
+          activeMinIso: res.activeMinIso || '',
+          activeMaxIso: res.activeMaxIso || '',
+          hasArchiveDrive: Boolean(res.hasArchiveDrive),
+          availableArchiveMonths: res.availableArchiveMonths || [],
+          items: res.items || []
+        };
+
+        await idbSet(getKeyPelunasanActive(), toSave);
 
         pelApplyActivePayload(res, false);
         if (forceRefresh) showToast('Data Pelunasan berhasil disegarkan!', 'success');
       })
       .withFailureHandler(function(err) {
+        isServerRequestBusy = false;
         pelState.isLoading = false;
         pelSetRefreshLoading(false);
         showToast('Gagal terhubung ke server Pelunasan: ' + err.message, 'error');
@@ -532,7 +505,7 @@
     box.classList.remove('hidden');
     const monthsDesc = pelState.availableArchiveMonths.slice().reverse();
     list.innerHTML = monthsDesc.map(function(ym) {
-      const isLoaded = Boolean(pelState.archiveCacheByMonth[ym]) || Boolean(pelLoadArchiveFromStorage(ym));
+      const isLoaded = Boolean(pelState.archiveCacheByMonth[ym]);
       const cls = isLoaded ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-white text-slate-700 border-slate-200 hover:bg-amber-50';
       return `<button type="button" onclick="pelSelectArchiveMonth('${ym}')" class="px-2 py-1 rounded-md border text-[11px] font-semibold transition ${cls}">${pelFormatYmLabel(ym)}</button>`;
     }).join('');
@@ -830,7 +803,7 @@
     }
   }
 
-  function pelEnsureArchiveDataForRange() {
+  async function pelEnsureArchiveDataForRange() {
     const cutoff = pelState.cutoffIso || pelAddDaysIso(pelGetClientTodayIso(), -45);
     if (!pelState.startIso || pelState.startIso >= cutoff) {
       pelRebuildEntitiesAndRender();
@@ -840,14 +813,15 @@
     const archiveEnd = pelState.endIso < cutoff ? pelState.endIso : cutoff;
     const monthsNeeded = pelListMonthsBetween(pelState.startIso, archiveEnd);
 
-    monthsNeeded.forEach(ym => {
+    for (let i = 0; i < monthsNeeded.length; i++) {
+      const ym = monthsNeeded[i];
       if (!pelState.archiveCacheByMonth[ym]) {
-        const localData = pelLoadArchiveFromStorage(ym);
-        if (localData) {
-          pelState.archiveCacheByMonth[ym] = localData;
+        const idbData = await pelLoadArchiveFromIDB(ym);
+        if (idbData && Array.isArray(idbData)) {
+          pelState.archiveCacheByMonth[ym] = idbData;
         }
       }
-    });
+    }
 
     const missing = monthsNeeded.filter(ym => !pelState.archiveCacheByMonth[ym]);
 
@@ -866,6 +840,7 @@
     const pill = document.getElementById('pelArchiveLoadingPill');
     if (pill) pill.classList.remove('hidden');
     pelState.isLoadingArchive = true;
+    isServerRequestBusy = true;
 
     const reqStart = missing[0] + '-01';
     const lastYm = missing[missing.length - 1];
@@ -873,7 +848,8 @@
     const reqEnd = lastYm + '-' + pelPad2(new Date(lp[0], lp[1], 0).getDate());
 
     google.script.run
-      .withSuccessHandler(function(res) {
+      .withSuccessHandler(async function(res) {
+        isServerRequestBusy = false;
         pelState.isLoadingArchive = false;
         if (pill) pill.classList.add('hidden');
 
@@ -901,9 +877,10 @@
           }
         });
 
-        missing.forEach(ym => {
-          pelSaveArchiveToStorage(ym, pelState.archiveCacheByMonth[ym] || []);
-        });
+        for (let j = 0; j < missing.length; j++) {
+          const ym = missing[j];
+          await pelSaveArchiveToIDB(ym, pelState.archiveCacheByMonth[ym] || []);
+        }
 
         pelRenderArchiveMonthPills();
         if (res.loadedMonths && res.loadedMonths.length > 0) {
@@ -912,6 +889,7 @@
         pelRebuildEntitiesAndRender();
       })
       .withFailureHandler(function(err) {
+        isServerRequestBusy = false;
         pelState.isLoadingArchive = false;
         if (pill) pill.classList.add('hidden');
         showToast('Gagal memuat arsip: ' + err.message, 'error');
@@ -1769,6 +1747,7 @@
   }
 
   function pelGeneratePreviewCanvas() {
+    isCanvasRendering = true;
     const element = document.getElementById('pelExportContainer');
     const origW = element.style.width, origMinW = element.style.minWidth;
     element.style.width = '1080px';
@@ -1781,10 +1760,12 @@
       if (typeof compositeGenericWatermarkOnCanvas === 'function') {
         compositeGenericWatermarkOnCanvas(canvas, logicalWidth, false);
       }
+      isCanvasRendering = false;
       return canvas;
     }).catch(err => {
       element.style.width = origW;
       element.style.minWidth = origMinW;
+      isCanvasRendering = false;
       throw err;
     });
   }

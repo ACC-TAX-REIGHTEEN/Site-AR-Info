@@ -4,6 +4,7 @@
   let parentCanShareFiles = false;
   let currentUser = '';
   let authToken = '';
+  let sessionExpiresAt = 0;
   let currentMainView = 'ar';
   let isSidebarOpen = false;
 
@@ -19,6 +20,7 @@
   let hasPelunasanAccess = false;
   let hasWatermarkAccess = false;
   let waktuPembaruanData = '-';
+  let currentSystemNotification = '';
 
   let rawNopelData = [];
   let isNopelLoaded = false;
@@ -28,8 +30,7 @@
 
   const NOPEL_DEBOUNCE_MS = 200;
   const NOPEL_RENDER_LIMIT = 100;
-  const LOCAL_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
-  const LOCAL_CACHE_CHUNK_SIZE = 200000;
+  const SESSION_TTL_MS = 6 * 60 * 60 * 1000;
 
   let watchlistSelectedEntities = new Set();
   let isWatchlistSelectorOpen = true;
@@ -62,6 +63,121 @@
   let previewShareWarmupTimer = null;
 
   const watermarkTileStore = {};
+
+  let isCanvasRendering = false;
+  let isServerRequestBusy = false;
+  let lastHeartbeatTime = 0;
+  const HEARTBEAT_INTERVAL_MS = 4 * 60 * 1000;
+
+  const IDB_NAME = 'PTM_AR_DB_v3';
+  const IDB_VERSION = 1;
+  const IDB_STORE_NAME = 'cache_store';
+  let idbDatabasePromise = null;
+
+  function openIndexedDB() {
+    if (idbDatabasePromise) return idbDatabasePromise;
+    idbDatabasePromise = new Promise(function(resolve, reject) {
+      if (!window.indexedDB) {
+        resolve(null);
+        return;
+      }
+      const req = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = function(e) {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(IDB_STORE_NAME)) {
+          db.createObjectStore(IDB_STORE_NAME, { keyPath: 'key' });
+        }
+      };
+      req.onsuccess = function(e) { resolve(e.target.result); };
+      req.onerror = function() { resolve(null); };
+    });
+    return idbDatabasePromise;
+  }
+
+  async function idbGet(key) {
+    const db = await openIndexedDB();
+    if (!db) return null;
+    return new Promise(function(resolve) {
+      try {
+        const tx = db.transaction(IDB_STORE_NAME, 'readonly');
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const req = store.get(key);
+        req.onsuccess = function() {
+          const rec = req.result;
+          if (!rec) { resolve(null); return; }
+          if (rec.expiresAt && Date.now() > rec.expiresAt) {
+            idbRemove(key);
+            resolve(null);
+            return;
+          }
+          resolve(rec.value);
+        };
+        req.onerror = function() { resolve(null); };
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function idbSet(key, value, customExpiresAt) {
+    const db = await openIndexedDB();
+    if (!db) return false;
+    return new Promise(function(resolve) {
+      try {
+        const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const exp = customExpiresAt || (sessionExpiresAt ? sessionExpiresAt : (Date.now() + SESSION_TTL_MS));
+        const req = store.put({
+          key: key,
+          value: value,
+          savedAt: Date.now(),
+          expiresAt: exp
+        });
+        req.onsuccess = function() { resolve(true); };
+        req.onerror = function() { resolve(false); };
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  }
+
+  async function idbRemove(key) {
+    const db = await openIndexedDB();
+    if (!db) return false;
+    return new Promise(function(resolve) {
+      try {
+        const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const req = store.delete(key);
+        req.onsuccess = function() { resolve(true); };
+        req.onerror = function() { resolve(false); };
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  }
+
+  async function idbClear() {
+    const db = await openIndexedDB();
+    if (!db) return false;
+    return new Promise(function(resolve) {
+      try {
+        const tx = db.transaction(IDB_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(IDB_STORE_NAME);
+        const req = store.clear();
+        req.onsuccess = function() { resolve(true); };
+        req.onerror = function() { resolve(false); };
+      } catch (e) {
+        resolve(false);
+      }
+    });
+  }
+
+  function getKeyAR(user) { return 'AR_' + String(user || currentUser).trim().toUpperCase(); }
+  function getKeyNopel(user) { return 'NOPEL_' + String(user || currentUser).trim().toUpperCase(); }
+  function getKeyWatchlist(user) { return 'WATCHLIST_' + String(user || currentUser).trim().toUpperCase(); }
+  function getKeyPelunasanActive(user) { return 'PELUNASAN_ACTIVE_' + String(user || currentUser).trim().toUpperCase(); }
+  function getKeyPelunasanArchive(user, ym) { return `PELUNASAN_JSON_${String(user || currentUser).trim().toUpperCase()}_${ym}`; }
 
   function initMobileZoomGuard() {
     document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, { passive: false });
@@ -118,18 +234,38 @@
 
     function onHandshakeMessage(event) {
       const d = event.data;
-      if (!d || d.type !== 'PTM_PARENT_OK') return;
-      const host = String(d.host || '').trim().toLowerCase();
-      const originHost = extractHostnameSafe(event.origin);
+      if (!d) return;
 
-      if (allowedList.indexOf(host) !== -1 && (!originHost || allowedList.indexOf(originHost) !== -1) && (!d.nonce || d.nonce === nonce)) {
-        isDomainVerified = true;
-        isParentBridgeReady = true;
-        parentCanShareFiles = Boolean(d.canShareFiles);
-        if (pingTimer) clearInterval(pingTimer);
-        if (timeoutTimer) clearTimeout(timeoutTimer);
-        window.removeEventListener('message', onHandshakeMessage);
-        completeBootAfterDomainPass();
+      if (d.type === 'PTM_PARENT_OK') {
+        const host = String(d.host || '').trim().toLowerCase();
+        const originHost = extractHostnameSafe(event.origin);
+
+        if (allowedList.indexOf(host) !== -1 && (!originHost || allowedList.indexOf(originHost) !== -1) && (!d.nonce || d.nonce === nonce)) {
+          isDomainVerified = true;
+          isParentBridgeReady = true;
+          parentCanShareFiles = Boolean(d.canShareFiles);
+          if (pingTimer) clearInterval(pingTimer);
+          if (timeoutTimer) clearTimeout(timeoutTimer);
+
+          window.top.postMessage({ type: 'PTM_GET_SESSION' }, '*');
+
+          setTimeout(function() {
+            if (!currentUser) checkAndBootstrapSession();
+          }, 300);
+        }
+        return;
+      }
+
+      if (d.type === 'PTM_SESSION_RESTORED') {
+        const s = d.session;
+        if (s && s.token && s.username && s.expiresAt && Date.now() < s.expiresAt) {
+          currentUser = s.username;
+          authToken = s.token;
+          sessionExpiresAt = s.expiresAt;
+          completeBootAfterDomainPass(true);
+        } else {
+          checkAndBootstrapSession();
+        }
       }
     }
 
@@ -143,27 +279,22 @@
 
     timeoutTimer = setTimeout(function() {
       if (pingTimer) clearInterval(pingTimer);
-      window.removeEventListener('message', onHandshakeMessage);
       if (isDomainVerified) return;
 
       let refMatched = false;
       try {
         if (window.location.ancestorOrigins && window.location.ancestorOrigins.length > 0) {
           const topHost = extractHostnameSafe(window.location.ancestorOrigins[window.location.ancestorOrigins.length - 1]);
-          if (topHost && allowedList.indexOf(topHost) !== -1) {
-            refMatched = true;
-          }
+          if (topHost && allowedList.indexOf(topHost) !== -1) refMatched = true;
         } else if (document.referrer) {
           const refHost = extractHostnameSafe(document.referrer);
-          if (refHost && allowedList.indexOf(refHost) !== -1) {
-            refMatched = true;
-          }
+          if (refHost && allowedList.indexOf(refHost) !== -1) refMatched = true;
         }
       } catch (e) {}
 
       if (refMatched) {
         isDomainVerified = true;
-        completeBootAfterDomainPass();
+        checkAndBootstrapSession();
       } else {
         enforceDomainRedirect();
       }
@@ -174,7 +305,7 @@
     isDomainVerified = false;
     authToken = '';
 
-    ['loginSection', 'mainSection', 'nopelModal', 'watchlistModal', 'summaryModal', 'previewModal', 'pelPreviewModal', 'changePassModal']
+    ['loginSection', 'mainSection', 'nopelModal', 'watchlistModal', 'summaryModal', 'previewModal', 'pelPreviewModal', 'changePassModal', 'reauthModal']
       .forEach(function(id) {
         const el = document.getElementById(id);
         if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -198,22 +329,46 @@
     } catch (e) {}
   }
 
-  function completeBootAfterDomainPass() {
+  async function checkAndBootstrapSession() {
+    if (currentUser && authToken) return;
+
+    const savedSession = await idbGet('CLIENT_ACTIVE_SESSION');
+    if (savedSession && savedSession.token && savedSession.username && savedSession.expiresAt && Date.now() < savedSession.expiresAt) {
+      currentUser = savedSession.username;
+      authToken = savedSession.token;
+      sessionExpiresAt = savedSession.expiresAt;
+      completeBootAfterDomainPass(true);
+      return;
+    }
+
+    try {
+      const localU = localStorage.getItem('ptm_ar_user');
+      const localT = localStorage.getItem('ptm_ar_token');
+      const localE = Number(localStorage.getItem('ptm_ar_exp') || '0');
+      if (localU && localT && localE && Date.now() < localE) {
+        currentUser = localU;
+        authToken = localT;
+        sessionExpiresAt = localE;
+        completeBootAfterDomainPass(true);
+        return;
+      }
+    } catch (e) {}
+
+    completeBootAfterDomainPass(false);
+  }
+
+  function completeBootAfterDomainPass(isSessionReady) {
     const gate = document.getElementById('domainGateOverlay');
     if (gate) gate.classList.add('hidden');
     try { window.top.postMessage({ type: 'PTM_READY' }, '*'); } catch (e) {}
 
     initSwipeGestureForSidebar();
+    initActivityTracker();
 
     if (localStorage.getItem('ptm_ar_greeting_enabled') === 'true') isGreetingEnabled = true;
     if (localStorage.getItem('ptm_ar_closing_enabled') === 'true') isClosingEnabled = true;
 
-    const savedUser = localStorage.getItem('ptm_ar_user');
-    const savedToken = localStorage.getItem('ptm_ar_token');
-
-    if (savedUser && savedToken) {
-      currentUser = savedUser;
-      authToken = savedToken;
+    if (isSessionReady && currentUser && authToken) {
       showMainPage();
     } else {
       document.getElementById('loginSection').classList.remove('hidden');
@@ -309,19 +464,24 @@
     currentMainView = viewName;
     const arSec = document.getElementById('arWorkspaceSection');
     const pelSec = document.getElementById('pelunasanSection');
+    const tutSec = document.getElementById('tutorialWorkspaceSection');
     const navAr = document.getElementById('navBtnPiutang');
     const navPel = document.getElementById('navBtnPelunasan');
+    const navTut = document.getElementById('navBtnTutorial');
     const subTitle = document.getElementById('headerActiveViewSubtitle');
 
-    const activeCls = 'bg-white/15 text-white';
-    const inactiveCls = 'text-blue-100 hover:bg-white/10';
+    const activeCls = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left bg-white/15 text-white';
+    const inactiveCls = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left text-blue-100 hover:bg-white/10';
+
+    if (tutSec) tutSec.classList.add('hidden');
+    if (navTut) navTut.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-amber-200 hover:text-white hover:bg-white/10 transition text-left';
 
     if (viewName === 'pelunasan') {
       if (arSec) arSec.classList.add('hidden');
       if (pelSec) pelSec.classList.remove('hidden');
       if (subTitle) subTitle.innerText = 'Riwayat Pelunasan & Pembayaran';
-      if (navAr) navAr.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left ' + inactiveCls;
-      if (navPel) navPel.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left ' + activeCls;
+      if (navAr) navAr.className = inactiveCls;
+      if (navPel) navPel.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left bg-white/15 text-white';
       if (typeof pelOnViewActivated === 'function') {
         pelOnViewActivated(preselectCustomers || null);
       }
@@ -329,8 +489,8 @@
       if (pelSec) pelSec.classList.add('hidden');
       if (arSec) arSec.classList.remove('hidden');
       if (subTitle) subTitle.innerText = 'Daftar Piutang / AR';
-      if (navAr) navAr.className = 'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left ' + activeCls;
-      if (navPel) navPel.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left ' + inactiveCls;
+      if (navAr) navAr.className = activeCls;
+      if (navPel) navPel.className = 'w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition text-left text-blue-100 hover:bg-white/10';
     }
 
     closeSidebar();
@@ -432,71 +592,149 @@
       .replace(/'/g, '&#39;');
   }
 
-  function getLocalCacheKey(type) {
-    const safeUser = String(currentUser || '').trim().toUpperCase();
-    return `ptm_cache_${type}_v2_${safeUser}`;
+  function renderNotificationBanner(text) {
+    currentSystemNotification = String(text || '').trim();
+    const banner = document.getElementById('systemNotificationBanner');
+    const textEl = document.getElementById('systemNotificationText');
+    if (!banner || !textEl) return;
+
+    if (!currentSystemNotification) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    textEl.textContent = currentSystemNotification;
+    banner.classList.remove('hidden');
   }
 
-  function clearLocalChunkedCache(baseKey) {
-    try {
-      const metaRaw = localStorage.getItem(baseKey + '_meta');
-      if (metaRaw) {
-        const meta = JSON.parse(metaRaw);
-        if (meta && meta.count) {
-          for (let i = 0; i < meta.count; i++) localStorage.removeItem(baseKey + '_c_' + i);
+  function dismissSystemNotification() {
+    const banner = document.getElementById('systemNotificationBanner');
+    if (banner) banner.classList.add('hidden');
+  }
+
+  function isUserBusy() {
+    if (isCanvasRendering || isServerRequestBusy) return true;
+    const modalIds = ['previewModal', 'pelPreviewModal', 'watchlistModal', 'nopelModal', 'summaryModal'];
+    for (let i = 0; i < modalIds.length; i++) {
+      const el = document.getElementById(modalIds[i]);
+      if (el && !el.classList.contains('hidden')) return true;
+    }
+    const pelInput = document.getElementById('pelInvoiceSearchInput');
+    if (pelInput && pelInput.value.trim() !== '') return true;
+    return false;
+  }
+
+  function openReauthModal() {
+    const modal = document.getElementById('reauthModal');
+    const userDisplay = document.getElementById('reauthUserDisplay');
+    const passInput = document.getElementById('reauthPassInput');
+    const msg = document.getElementById('reauthMsg');
+    if (userDisplay) userDisplay.innerText = currentUser || 'Akun';
+    if (passInput) passInput.value = '';
+    if (msg) msg.classList.add('hidden');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeReauthModal() {
+    const modal = document.getElementById('reauthModal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function handleReauthSubmit(e) {
+    e.preventDefault();
+    const pass = (document.getElementById('reauthPassInput').value || '').trim();
+    const btn = document.getElementById('btnReauthSubmit');
+    const msg = document.getElementById('reauthMsg');
+
+    if (!pass) return;
+    if (btn) btn.disabled = true;
+    if (msg) msg.classList.add('hidden');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        if (res && res.success && res.token) {
+          authToken = res.token;
+          sessionExpiresAt = res.expiresAt || (Date.now() + SESSION_TTL_MS);
+          syncSessionToStorage(currentUser, authToken, sessionExpiresAt);
+          closeReauthModal();
+          showToast('Sesi kerja berhasil diperpanjang!', 'success');
+        } else {
+          const errMsg = (res && res.message) || 'Kata sandi salah!';
+          if (msg) {
+            msg.innerText = errMsg;
+            msg.classList.remove('hidden');
+          }
         }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (msg) {
+          msg.innerText = 'Gagal terhubung: ' + err.message;
+          msg.classList.remove('hidden');
+        }
+      })
+      .checkLogin(currentUser, pass);
+  }
+
+  function initActivityTracker() {
+    const onUserActivity = function() {
+      if (!authToken || !currentUser) return;
+      const now = Date.now();
+      if (now - lastHeartbeatTime >= HEARTBEAT_INTERVAL_MS) {
+        lastHeartbeatTime = now;
+        sendSessionHeartbeat();
       }
-      localStorage.removeItem(baseKey + '_meta');
+    };
+
+    ['click', 'keydown', 'touchstart', 'scroll'].forEach(function(evt) {
+      window.addEventListener(evt, onUserActivity, { passive: true });
+    });
+  }
+
+  function sendSessionHeartbeat() {
+    if (!authToken) return;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res || !res.valid) {
+          if (isUserBusy()) {
+            openReauthModal();
+          } else {
+            handleAuthExpired('Sesi telah kedaluwarsa. Silakan masuk kembali.');
+          }
+          return;
+        }
+
+        if (res.expiresAt) {
+          sessionExpiresAt = res.expiresAt;
+          syncSessionToStorage(currentUser, authToken, sessionExpiresAt);
+        }
+
+        if (res.waktuPembaruan && res.waktuPembaruan !== '-' && res.waktuPembaruan !== waktuPembaruanData) {
+          showToast('Terdapat data terbaru di server. Klik "Segarkan" untuk memperbarui.', 'info', 5000);
+        }
+
+        if (res.notifikasi !== undefined && res.notifikasi !== currentSystemNotification) {
+          renderNotificationBanner(res.notifikasi);
+        }
+      })
+      .withFailureHandler(function() {})
+      .pingSession(authToken);
+  }
+
+  function syncSessionToStorage(user, token, exp) {
+    const s = { username: user, token: token, expiresAt: exp };
+    idbSet('CLIENT_ACTIVE_SESSION', s, exp);
+    try {
+      localStorage.setItem('ptm_ar_user', user);
+      localStorage.setItem('ptm_ar_token', token);
+      localStorage.setItem('ptm_ar_exp', String(exp));
     } catch (e) {}
-  }
 
-  function writeLocalChunkedCache(baseKey, dataObj) {
-    try {
-      clearLocalChunkedCache(baseKey);
-      const jsonStr = JSON.stringify(dataObj);
-      const totalChunks = Math.ceil(jsonStr.length / LOCAL_CACHE_CHUNK_SIZE);
-      for (let i = 0; i < totalChunks; i++) {
-        const start = i * LOCAL_CACHE_CHUNK_SIZE;
-        localStorage.setItem(baseKey + '_c_' + i, jsonStr.substring(start, start + LOCAL_CACHE_CHUNK_SIZE));
-      }
-      localStorage.setItem(baseKey + '_meta', JSON.stringify({ count: totalChunks, savedAt: Date.now() }));
-      return true;
-    } catch (e) {
-      clearLocalChunkedCache(baseKey);
-      return false;
-    }
-  }
-
-  function readLocalChunkedCache(baseKey, ttlMs) {
-    try {
-      const metaRaw = localStorage.getItem(baseKey + '_meta');
-      if (!metaRaw) return null;
-      const meta = JSON.parse(metaRaw);
-      if (!meta || !meta.count || !meta.savedAt) return null;
-      if ((Date.now() - meta.savedAt) > ttlMs) {
-        clearLocalChunkedCache(baseKey);
-        return null;
-      }
-      const parts = new Array(meta.count);
-      for (let i = 0; i < meta.count; i++) {
-        const chunk = localStorage.getItem(baseKey + '_c_' + i);
-        if (chunk === null) return null;
-        parts[i] = chunk;
-      }
-      return { data: JSON.parse(parts.join('')), savedAt: meta.savedAt };
-    } catch (e) {
-      clearLocalChunkedCache(baseKey);
-      return null;
-    }
-  }
-
-  function clearAllUserLocalCaches() {
-    if (!currentUser) return;
-    clearLocalChunkedCache(getLocalCacheKey('ar'));
-    clearLocalChunkedCache(getLocalCacheKey('nopel'));
-    clearLocalChunkedCache(getLocalCacheKey('pelunasan'));
-    if (typeof pelClearAllArchiveStorage === 'function') {
-      pelClearAllArchiveStorage();
+    if (isParentBridgeReady) {
+      try {
+        window.top.postMessage({ type: 'PTM_SAVE_SESSION', session: s }, '*');
+      } catch (e) {}
     }
   }
 
@@ -519,8 +757,9 @@
         if (res && res.success && res.token) {
           currentUser = res.username;
           authToken = res.token;
-          localStorage.setItem('ptm_ar_user', currentUser);
-          localStorage.setItem('ptm_ar_token', authToken);
+          sessionExpiresAt = res.expiresAt || (Date.now() + SESSION_TTL_MS);
+
+          syncSessionToStorage(currentUser, authToken, sessionExpiresAt);
           document.getElementById('inputPass').value = '';
           showToast('Selamat datang kembali, ' + currentUser + '!', 'success');
           showMainPage();
@@ -542,6 +781,10 @@
   }
 
   function handleAuthExpired(message) {
+    if (isUserBusy()) {
+      openReauthModal();
+      return;
+    }
     showToast(message || 'Sesi telah berakhir. Silakan masuk kembali.', 'warning', 4500);
     handleLogout(true);
   }
@@ -552,18 +795,26 @@
       try { google.script.run.logoutSession(tokenToRevoke); } catch (e) {}
     }
 
-    clearAllUserLocalCaches();
-    localStorage.removeItem('ptm_ar_user');
-    localStorage.removeItem('ptm_ar_token');
+    idbClear();
+    try {
+      localStorage.removeItem('ptm_ar_user');
+      localStorage.removeItem('ptm_ar_token');
+      localStorage.removeItem('ptm_ar_exp');
+      if (isParentBridgeReady) {
+        window.top.postMessage({ type: 'PTM_CLEAR_SESSION' }, '*');
+      }
+    } catch (e) {}
 
     currentUser = '';
     authToken = '';
+    sessionExpiresAt = 0;
     rawARData = [];
     rawNopelData = [];
     isNopelLoaded = false;
     nopelWaktuPembaruanData = '-';
     if (typeof pelResetStateOnLogout === 'function') pelResetStateOnLogout();
 
+    closeReauthModal();
     closeSidebar();
     document.getElementById('mainSection').classList.add('hidden');
     document.getElementById('loginSection').classList.remove('hidden');
@@ -590,15 +841,15 @@
   }
 
   function forceRefreshAllData() {
-    clearLocalChunkedCache(getLocalCacheKey('ar'));
-    clearLocalChunkedCache(getLocalCacheKey('nopel'));
+    idbRemove(getKeyAR());
+    idbRemove(getKeyNopel());
     rawNopelData = [];
     isNopelLoaded = false;
     showToast('Menyegarkan data Piutang & Nopel terbaru dari server...', 'info', 2500);
     loadARData(true);
   }
 
-  function applyARDataPayload(res, isFromLocalCache) {
+  async function applyARDataPayload(res, isFromLocalCache) {
     rawARData = res.items || [];
     bankOptions = res.bankOptions || [];
     isInvUser = Boolean(res.isInv);
@@ -611,8 +862,10 @@
     waktuPembaruanData = res.waktuPembaruan || '-';
     const displayEl = document.getElementById('displayWaktuPembaruan');
     if (displayEl) {
-      displayEl.innerText = 'Pembaruan Data: ' + waktuPembaruanData + (isFromLocalCache ? ' (Memori Lokal)' : '');
+      displayEl.innerText = 'Pembaruan Data: ' + waktuPembaruanData + (isFromLocalCache ? ' (Memori Lokal 6 Jam)' : '');
     }
+
+    renderNotificationBanner(res.notifikasi || '');
 
     const toggleEl = (id, show) => {
       const el = document.getElementById(id);
@@ -640,30 +893,32 @@
     if (prevJtBox) prevJtBox.style.display = isInvUser ? 'none' : 'inline-flex';
 
     buildFilterEntities();
-    reconcileWatchlistCloudAndLocal(res.cloudWatchlist || []);
+    await initWatchlistCacheFirst(res.cloudWatchlist || []);
     renderARTable();
   }
 
-  function loadARData(forceRefresh = false) {
+  async function loadARData(forceRefresh = false) {
     if (!forceRefresh) {
-      const cachedAR = readLocalChunkedCache(getLocalCacheKey('ar'), LOCAL_CACHE_TTL_MS);
-      if (cachedAR && cachedAR.data) {
-        const payload = Object.assign({}, cachedAR.data);
-        if (payload.hasNopelAccess) {
-          const cachedNopel = readLocalChunkedCache(getLocalCacheKey('nopel'), LOCAL_CACHE_TTL_MS);
-          if (cachedNopel && cachedNopel.data) {
-            payload.nopelItems = cachedNopel.data.items || [];
-            payload.nopelWaktuPembaruan = cachedNopel.data.waktuPembaruan || '-';
+      const cachedAR = await idbGet(getKeyAR());
+      if (cachedAR && cachedAR.items) {
+        if (cachedAR.hasNopelAccess) {
+          const cachedNopel = await idbGet(getKeyNopel());
+          if (cachedNopel && cachedNopel.items) {
+            cachedAR.nopelItems = cachedNopel.items;
+            cachedAR.nopelWaktuPembaruan = cachedNopel.waktuPembaruan;
           }
         }
-        applyARDataPayload(payload, true);
+        applyARDataPayload(cachedAR, true);
         return;
       }
     }
 
+    isServerRequestBusy = true;
     setRefreshButtonState(true);
+
     google.script.run
-      .withSuccessHandler(function(res) {
+      .withSuccessHandler(async function(res) {
+        isServerRequestBusy = false;
         setRefreshButtonState(false);
         if (!res || res.success === false) {
           if (res && res.authExpired) {
@@ -674,7 +929,12 @@
           return;
         }
 
-        writeLocalChunkedCache(getLocalCacheKey('ar'), {
+        if (res.expiresAt) {
+          sessionExpiresAt = res.expiresAt;
+          syncSessionToStorage(currentUser, authToken, sessionExpiresAt);
+        }
+
+        const arCachePayload = {
           items: res.items || [],
           bankOptions: res.bankOptions || [],
           isInv: res.isInv || false,
@@ -684,11 +944,14 @@
           hasPelunasanAccess: res.hasPelunasanAccess || false,
           hasWatermark: res.hasWatermark || false,
           cloudWatchlist: res.cloudWatchlist || [],
-          waktuPembaruan: res.waktuPembaruan || '-'
-        });
+          waktuPembaruan: res.waktuPembaruan || '-',
+          notifikasi: res.notifikasi || ''
+        };
+
+        await idbSet(getKeyAR(), arCachePayload);
 
         if (res.hasNopelAccess && Array.isArray(res.nopelItems)) {
-          writeLocalChunkedCache(getLocalCacheKey('nopel'), {
+          await idbSet(getKeyNopel(), {
             items: res.nopelItems,
             waktuPembaruan: res.nopelWaktuPembaruan || '-'
           });
@@ -698,6 +961,7 @@
         if (forceRefresh) showToast('Data Piutang & Nopel berhasil disegarkan!', 'success');
       })
       .withFailureHandler(function(err) {
+        isServerRequestBusy = false;
         setRefreshButtonState(false);
         showToast('Gagal terhubung ke server: ' + err.message, 'error');
       })
@@ -952,12 +1216,22 @@
     if (waktuEl) waktuEl.innerText = 'Waktu Pembaruan: ' + nopelWaktuPembaruanData;
   }
 
-  function openNopelModal() {
+  async function openNopelModal() {
     document.getElementById('nopelModal').classList.remove('hidden');
     const waktuEl = document.getElementById('nopelWaktuPembaruan');
     if (waktuEl) waktuEl.innerText = 'Waktu Pembaruan: ' + nopelWaktuPembaruanData;
     const searchInput = document.getElementById('nopelSearchInput');
     if (searchInput) { searchInput.value = ''; searchInput.focus(); }
+
+    if (!isNopelLoaded) {
+      const cached = await idbGet(getKeyNopel());
+      if (cached && cached.items) {
+        prepareNopelData(cached.items, cached.waktuPembaruan);
+        filterNopelTable(false);
+        return;
+      }
+    }
+
     if (!isNopelLoaded && !isNopelLoading) loadNopelDataFromServer();
     else filterNopelTable(false);
   }
@@ -987,7 +1261,7 @@
     if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-gray-400">Memuat data pelanggan...</td></tr>';
 
     google.script.run
-      .withSuccessHandler(function(res) {
+      .withSuccessHandler(async function(res) {
         isNopelLoading = false;
         if (!res || !res.success) {
           if (res && res.authExpired) { handleAuthExpired(res.message); return; }
@@ -995,6 +1269,7 @@
           if (tbody) tbody.innerHTML = '<tr><td colspan="6" class="p-8 text-center text-red-500">' + escapeHtml((res && res.message) || 'Akses ditolak.') + '</td></tr>';
           return;
         }
+        await idbSet(getKeyNopel(), { items: res.items || [], waktuPembaruan: res.waktuPembaruan || '-' });
         prepareNopelData(res.items || [], res.waktuPembaruan);
         filterNopelTable(false);
       })
@@ -1058,27 +1333,15 @@
     tbody.innerHTML = rowsHtml.join('');
   }
 
-  function getWatchlistStorageKey() {
-    return 'ptm_ar_watchlist_' + String(currentUser || '').trim().toUpperCase();
-  }
-
-  function reconcileWatchlistCloudAndLocal(cloudList) {
+  async function initWatchlistCacheFirst(cloudList) {
     watchlistSelectedEntities = new Set();
-    let localList = [];
-    try {
-      const saved = localStorage.getItem(getWatchlistStorageKey());
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) localList = parsed.map(String);
-      }
-    } catch (e) {}
+    const cachedWl = await idbGet(getKeyWatchlist());
 
-    if (Array.isArray(cloudList) && cloudList.length > 0) {
+    if (Array.isArray(cachedWl) && cachedWl.length > 0) {
+      cachedWl.forEach(item => watchlistSelectedEntities.add(String(item)));
+    } else if (Array.isArray(cloudList) && cloudList.length > 0) {
       cloudList.forEach(item => watchlistSelectedEntities.add(String(item)));
-      localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(Array.from(watchlistSelectedEntities)));
-    } else if (localList.length > 0) {
-      localList.forEach(item => watchlistSelectedEntities.add(String(item)));
-      scheduleWatchlistCloudSync();
+      await idbSet(getKeyWatchlist(), Array.from(watchlistSelectedEntities));
     }
   }
 
@@ -1098,20 +1361,21 @@
       google.script.run
         .withSuccessHandler(function(res) {
           if (res && res.authExpired) { handleAuthExpired(res.message); return; }
-          setWatchlistSyncBadge(res && res.success ? 'Tersinkron ke Cloud' : 'Tersimpan Lokal', false);
+          setWatchlistSyncBadge(res && res.success ? 'Tersinkron ke Cloud' : 'Tersimpan di Memori', false);
         })
-        .withFailureHandler(function() { setWatchlistSyncBadge('Tersimpan Lokal', false); })
+        .withFailureHandler(function() { setWatchlistSyncBadge('Tersimpan di Memori', false); })
         .saveUserWatchlistToCloud(authToken, Array.from(watchlistSelectedEntities));
-    }, 600);
+    }, 800);
   }
 
   function forceSyncWatchlistToCloud() {
     setWatchlistSyncBadge('Menyinkronkan...', true);
     google.script.run
-      .withSuccessHandler(function(res) {
+      .withSuccessHandler(async function(res) {
         if (res && res.authExpired) { handleAuthExpired(res.message); return; }
         if (res && res.success) {
           setWatchlistSyncBadge('Tersinkron ke Cloud', false);
+          await idbSet(getKeyWatchlist(), Array.from(watchlistSelectedEntities));
           showToast('Watchlist disinkronkan ke Cloud (' + res.count + ' entitas).', 'success');
         } else {
           setWatchlistSyncBadge('Gagal Sync Cloud', false);
@@ -1125,18 +1389,16 @@
       .saveUserWatchlistToCloud(authToken, Array.from(watchlistSelectedEntities));
   }
 
-  function saveWatchlistToStorage() {
-    try {
-      localStorage.setItem(getWatchlistStorageKey(), JSON.stringify(Array.from(watchlistSelectedEntities)));
-      scheduleWatchlistCloudSync();
-    } catch (e) {}
+  async function saveWatchlistToStorage() {
+    await idbSet(getKeyWatchlist(), Array.from(watchlistSelectedEntities));
+    scheduleWatchlistCloudSync();
   }
 
-  function openWatchlistModal() {
-    try {
-      const saved = localStorage.getItem(getWatchlistStorageKey());
-      if (saved) watchlistSelectedEntities = new Set(JSON.parse(saved).map(String));
-    } catch (e) {}
+  async function openWatchlistModal() {
+    const cached = await idbGet(getKeyWatchlist());
+    if (Array.isArray(cached)) {
+      watchlistSelectedEntities = new Set(cached.map(String));
+    }
     document.getElementById('watchlistSearchInput').value = '';
     renderWatchlistDropdown();
     renderWatchlistTable();
@@ -1278,16 +1540,16 @@
     const file = event.target.files && event.target.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = function(e) {
+    reader.onload = async function(e) {
       try {
         const content = JSON.parse(e.target.result);
         const importedList = Array.isArray(content) ? content : (content && Array.isArray(content.entities) ? content.entities : null);
         if (!importedList) { showToast('Format file Watchlist tidak dikenali!', 'error'); return; }
         watchlistSelectedEntities = new Set(importedList.map(String));
-        saveWatchlistToStorage();
+        await saveWatchlistToStorage();
         renderWatchlistDropdown();
         renderWatchlistTable();
-        showToast(`Berhasil mengimpor ${watchlistSelectedEntities.size} pelanggan ke Cloud!`, 'success');
+        showToast(`Berhasil mengimpor ${watchlistSelectedEntities.size} pelanggan ke memori & Cloud!`, 'success');
       } catch (err) {
         showToast('Gagal membaca file Import: Pastikan berformat .json valid.', 'error');
       }
@@ -1813,6 +2075,7 @@
   }
 
   function generatePreviewCanvas() {
+    isCanvasRendering = true;
     const element = document.getElementById('exportContainer');
     const origW = element.style.width, origMinW = element.style.minWidth;
     const hiddenBankItems = [];
@@ -1830,11 +2093,13 @@
       element.style.minWidth = origMinW;
       hiddenBankItems.forEach(item => { item.style.display = ''; });
       compositeGenericWatermarkOnCanvas(canvas, logicalWidth, true);
+      isCanvasRendering = false;
       return canvas;
     }).catch(err => {
       element.style.width = origW;
       element.style.minWidth = origMinW;
       hiddenBankItems.forEach(item => { item.style.display = ''; });
+      isCanvasRendering = false;
       throw err;
     });
   }

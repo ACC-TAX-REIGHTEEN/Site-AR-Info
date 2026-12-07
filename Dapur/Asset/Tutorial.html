@@ -1,0 +1,150 @@
+<main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-28 flex-grow w-full space-y-4">
+
+  <div class="bg-white rounded-2xl shadow-md p-4 sm:p-6 border border-gray-100 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-700 flex items-center justify-center font-bold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+      </div>
+      <div>
+        <h2 class="text-sm sm:text-base font-bold text-navy">Pusat Bantuan &amp; Panduan Penggunaan Site AR</h2>
+        <p class="text-[11px] sm:text-xs text-gray-500 mt-0.5">Petunjuk praktis pengoperasian fitur sesuai hak akses akun Anda</p>
+      </div>
+    </div>
+
+    <button type="button" onclick="closeTutorialView()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy hover:bg-blue-950 text-white text-xs font-bold transition shadow-sm">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      <span>Kembali ke Ruang Kerja</span>
+    </button>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-md border border-gray-100 overflow-hidden">
+    <div class="flex border-b bg-gray-50 text-xs sm:text-sm font-bold overflow-x-auto shrink-0 sticky top-0 z-10" id="tutorialTabBar">
+      <button type="button" id="tutTabBtn_ar" onclick="switchTutorialTab('ar')" class="tut-tab-btn flex-1 min-w-[150px] py-3 px-4 text-center border-b-2 border-blue-600 text-blue-600 bg-white transition whitespace-nowrap">
+        1. Piutang
+      </button>
+      <button type="button" id="tutTabBtn_pelunasan" onclick="switchTutorialTab('pelunasan')" class="tut-tab-btn hidden flex-1 min-w-[150px] py-3 px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy transition whitespace-nowrap">
+        2. Riwayat Pelunasan
+      </button>
+      <button type="button" id="tutTabBtn_nopel" onclick="switchTutorialTab('nopel')" class="tut-tab-btn hidden flex-1 min-w-[150px] py-3 px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy transition whitespace-nowrap">
+        3. Pencarian Nopel
+      </button>
+      <button type="button" id="tutTabBtn_watchlist" onclick="switchTutorialTab('watchlist')" class="tut-tab-btn hidden flex-1 min-w-[150px] py-3 px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy transition whitespace-nowrap">
+        4. Watchlist Pantauan
+      </button>
+      <button type="button" id="tutTabBtn_summary" onclick="switchTutorialTab('summary')" class="tut-tab-btn hidden flex-1 min-w-[150px] py-3 px-4 text-center border-b-2 border-transparent text-gray-500 hover:text-navy transition whitespace-nowrap">
+        5. Ringkasan Analisis
+      </button>
+    </div>
+
+    <div class="p-4 sm:p-6 text-xs sm:text-sm text-gray-700 leading-relaxed space-y-6">
+
+      <section id="tutContent_ar" class="tut-panel space-y-4">
+        <div class="border-l-4 border-blue-600 pl-3">
+          <h3 class="font-bold text-sm sm:text-base text-navy">Modul Daftar Piutang &amp; Pembuatan Gambar Tagihan</h3>
+          <p class="text-gray-500 text-xs">Memilih faktur aktif, menyalin teks pengantar WhatsApp, dan mengekspor gambar resmi ber-watermark.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+            <span class="w-6 h-6 rounded-full bg-navy text-white text-xs font-bold inline-flex items-center justify-center">1</span>
+            <h4 class="font-bold text-navy">Pencarian &amp; Filter Pelanggan</h4>
+            <p class="text-xs text-gray-600">Ketik No. Pelanggan, Nama Pelanggan, atau Nama Kontak pada kotak pencarian atas. Beri centang pada entitas yang ingin ditampilkan tabelnya.</p>
+          </div>
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+            <span class="w-6 h-6 rounded-full bg-navy text-white text-xs font-bold inline-flex items-center justify-center">2</span>
+            <h4 class="font-bold text-navy">Pilih Baris Faktur</h4>
+            <p class="text-xs text-gray-600">Centang baris faktur tertentu atau tekan tombol <b>Pilih Semua Data</b>. Total Nilai Faktur, Total Sisa, dan Piutang Jatuh Tempo (JT) akan terhitung otomatis di bilah bawah.</p>
+          </div>
+          <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+            <span class="w-6 h-6 rounded-full bg-navy text-white text-xs font-bold inline-flex items-center justify-center">3</span>
+            <h4 class="font-bold text-navy">Pratinjau &amp; Bagikan Gambar</h4>
+            <p class="text-xs text-gray-600">Tekan <b>Preview Pilihan Data</b>. Anda dapat mengatur visibilitas kolom tabel, memilih nomor rekening bank resmi, menyalin teks WA, serta membagikan atau mengunduh berkas gambar PNG.</p>
+          </div>
+        </div>
+
+        <div class="p-3 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 text-xs flex items-start gap-2">
+          <svg class="w-4 h-4 text-blue-700 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          <div>
+            <b>Tips Sesi 6 Jam:</b> Seluruh data piutang tersimpan di IndexedDB browser Anda. Jika koneksi terputus sesaat atau tab browser ditutup lalu dibuka kembali, data tetap langsung tampil tanpa membebani kuota server.
+          </div>
+        </div>
+      </section>
+
+      <section id="tutContent_pelunasan" class="tut-panel hidden space-y-4">
+        <div class="border-l-4 border-emerald-600 pl-3">
+          <h3 class="font-bold text-sm sm:text-base text-navy">Modul Riwayat Pelunasan &amp; Arsip Drive Bulanan</h3>
+          <p class="text-gray-500 text-xs">Melacak histori pembayaran faktur aktif (-45/+45 hari) dan arsip bulanan terdahulu.</p>
+        </div>
+
+        <div class="space-y-3">
+          <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+            <h4 class="font-bold text-navy text-xs sm:text-sm mb-1">1. Rentang Tanggal Bayar (Tgl Cek) &amp; Arsip JSON</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Tekan kotak pemilih tanggal untuk menentukan tanggal awal dan akhir. Jika Anda memilih rentang tanggal sebelum 45 hari lalu (zona bertitik kuning), sistem akan secara otomatis mengambil berkas arsip Drive bulanan (<code class="bg-gray-200 px-1 py-0.5 rounded text-[11px]">arsip_lunas_YYYY-MM.json</code>) dan menyimpannya di memori IndexedDB perangkat Anda sehingga tidak perlu diunduh ulang pada sesi yang sama.
+            </p>
+          </div>
+
+          <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+            <h4 class="font-bold text-navy text-xs sm:text-sm mb-1">2. Deteksi Pembayaran Gabungan (Multiple Invoices)</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Jika seorang pelanggan membayar beberapa nomor faktur dalam satu bukti transfer yang sama, sistem akan menampilkan tombol <b>Gabungan</b> pada baris tanggal bayar. Klik tombol tersebut untuk melihat seluruh rincian faktur yang tercakup dalam setoran itu.
+            </p>
+          </div>
+
+          <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+            <h4 class="font-bold text-navy text-xs sm:text-sm mb-1">3. Opsi "Nota Belum Lunas"</h4>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Aktifkan sakelar <b>Nota Belum Lunas</b> untuk menyandingkan faktur yang belum terbayar sama sekali dengan faktur yang sudah lunas dalam satu pratinjau yang sama.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="tutContent_nopel" class="tut-panel hidden space-y-4">
+        <div class="border-l-4 border-emerald-600 pl-3">
+          <h3 class="font-bold text-sm sm:text-base text-navy">Pencarian Nomor Pelanggan (Nopel)</h3>
+          <p class="text-gray-500 text-xs">Mencari kode akun, nomor telepon toko, dan kontak penanggung jawab di lapangan.</p>
+        </div>
+
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <p class="text-xs text-gray-700 leading-relaxed">
+            Buka menu <b>Cari Nomor Pelanggan</b> melalui bilah samping kiri. Masukkan sebagian nama toko, nomor pelanggan, atau nama kontak. Data yang ditampilkan telah disaring otomatis sesuai wilayah cabang dan tim sales yang Anda bawahi.
+          </p>
+        </div>
+      </section>
+
+      <section id="tutContent_watchlist" class="tut-panel hidden space-y-4">
+        <div class="border-l-4 border-indigo-600 pl-3">
+          <h3 class="font-bold text-sm sm:text-base text-navy">Watchlist Pantauan Piutang Khusus</h3>
+          <p class="text-gray-500 text-xs">Memantau pelanggan prioritas secara tersinkronisasi antar-perangkat.</p>
+        </div>
+
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <p class="text-xs text-gray-700 leading-relaxed">
+            Tandai pelanggan tertentu yang membutuhkan atensi khusus penagihan. Daftar faktur di Watchlist akan disortir otomatis berdasarkan nomor faktur terlama. Anda dapat menggunakan tombol <b>Sync</b> untuk menyinkronkan data pantauan ke Google Cloud, atau tombol <b>Export / Import</b> file JSON jika ingin memindahkan daftar pantauan secara manual.
+          </p>
+        </div>
+      </section>
+
+      <section id="tutContent_summary" class="tut-panel hidden space-y-4">
+        <div class="border-l-4 border-amber-600 pl-3">
+          <h3 class="font-bold text-sm sm:text-base text-navy">Ringkasan Analisis Umur Piutang</h3>
+          <p class="text-gray-500 text-xs">Menganalisis komposisi piutang berdasarkan kategori jatuh tempo Accurate vs tanggal faktur.</p>
+        </div>
+
+        <div class="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+          <p class="text-xs text-gray-700 leading-relaxed">
+            Fitur Ringkasan menyajikan bagan pai (pie chart) dan pembagian rentang umur (&lt;30 hari, 0-30 hari, 31-60 hari, 61-90 hari, 91-120 hari, &gt;120 hari). Anda juga dapat memfilter analisis per nama penjual (salesman) untuk memetakan penagihan secara terarah.
+          </p>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="p-4 bg-gray-50 border-t flex justify-end">
+      <button type="button" onclick="closeTutorialView()" class="px-5 py-2.5 bg-navy hover:bg-blue-950 text-white text-xs font-bold rounded-xl shadow transition">
+        Selesai Membaca &amp; Kembali
+      </button>
+    </div>
+  </div>
+</main>

@@ -183,13 +183,16 @@ function clearFailedLogin_(cache, cleanUsername) {
 
 function issueSessionToken_(cache, username) {
   var token = Utilities.getUuid();
+  var now = Date.now();
+  var expiresAt = now + (TOKEN_TTL_SECONDS * 1000);
   var payload = JSON.stringify({
     username: String(username || '').trim(),
     cleanUsername: String(username || '').trim().toUpperCase(),
-    issuedAt: Date.now()
+    issuedAt: now,
+    expiresAt: expiresAt
   });
   cache.put('TOKEN_' + token, payload, TOKEN_TTL_SECONDS);
-  return token;
+  return { token: token, expiresAt: expiresAt };
 }
 
 function validateSessionToken_(token) {
@@ -201,7 +204,7 @@ function validateSessionToken_(token) {
   var cache = CacheService.getScriptCache();
   var raw = cache.get('TOKEN_' + cleanToken);
   if (!raw) {
-    return { valid: false, message: 'Sesi telah kedaluwarsa (6 jam). Silakan masuk kembali.' };
+    return { valid: false, message: 'Sesi telah kedaluwarsa. Silakan masuk kembali.' };
   }
 
   try {
@@ -209,14 +212,53 @@ function validateSessionToken_(token) {
     if (!parsed || !parsed.cleanUsername) {
       return { valid: false, message: 'Token sesi rusak. Silakan masuk kembali.' };
     }
+
+    var now = Date.now();
+    var newExpiresAt = now + (TOKEN_TTL_SECONDS * 1000);
+    parsed.lastActiveAt = now;
+    parsed.expiresAt = newExpiresAt;
+    cache.put('TOKEN_' + cleanToken, JSON.stringify(parsed), TOKEN_TTL_SECONDS);
+
     return {
       valid: true,
       username: parsed.username,
-      cleanUsername: parsed.cleanUsername
+      cleanUsername: parsed.cleanUsername,
+      expiresAt: newExpiresAt
     };
   } catch (e) {
     return { valid: false, message: 'Token sesi tidak dikenali. Silakan masuk kembali.' };
   }
+}
+
+function pingSession(token) {
+  var session = validateSessionToken_(token);
+  if (!session.valid) {
+    return { success: false, authExpired: true, message: session.message };
+  }
+
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var userConf = getUserConf_(ss, session.cleanUsername);
+  if (!userConf.found) {
+    return { success: false, authExpired: true, message: userConf.message };
+  }
+
+  var waktuPembaruan = '-';
+  var piutangSheet = ss.getSheetByName('Piutang');
+  if (piutangSheet && piutangSheet.getLastRow() > 1) {
+    try {
+      var pVal = piutangSheet.getRange(2, 12).getValue();
+      if (pVal) waktuPembaruan = formatWaktuPembaruan(pVal);
+    } catch (e) {}
+  }
+
+  return {
+    success: true,
+    valid: true,
+    username: session.username,
+    expiresAt: session.expiresAt,
+    waktuPembaruan: waktuPembaruan,
+    notifikasi: userConf.notifikasi || ''
+  };
 }
 
 function logoutSession(token) {
@@ -267,12 +309,16 @@ function checkLogin(username, password) {
           } catch (e) {}
         }
         clearFailedLogin_(cache, cleanUser);
-        var token = issueSessionToken_(cache, sheetUser);
+        var sessionData = issueSessionToken_(cache, sheetUser);
+        var userConf = getUserConf_(ss, cleanUser);
+
         return {
           success: true,
           username: sheetUser,
-          token: token,
-          expiresInSec: TOKEN_TTL_SECONDS
+          token: sessionData.token,
+          expiresAt: sessionData.expiresAt,
+          expiresInSec: TOKEN_TTL_SECONDS,
+          notifikasi: (userConf && userConf.notifikasi) || ''
         };
       } else {
         var failRes = recordFailedLogin_(cache, cleanUser);
@@ -346,9 +392,16 @@ function getUserConf_(ss, cleanUsername) {
   }
 
   var headerMap = {};
+  var notifikasiColIdx = -1;
+
   for (var c = 0; c < confData[0].length; c++) {
     var h = String(confData[0][c] || '').trim().toUpperCase();
-    if (h) headerMap[h] = c;
+    if (h) {
+      headerMap[h] = c;
+      if (h === 'NOTIFIKASI' || h === 'PENGUMUMAN' || h === 'INFO' || h === 'BROADCAST') {
+        notifikasiColIdx = c;
+      }
+    }
   }
 
   var watermarkColIdx = headerMap['WATERMARK'] !== undefined ? headerMap['WATERMARK'] : -1;
@@ -370,6 +423,11 @@ function getUserConf_(ss, cleanUsername) {
     try {
       archiveFolderId = String(PropertiesService.getScriptProperties().getProperty('PELUNASAN_ARCHIVE_FOLDER_ID') || '').trim();
     } catch (e) {}
+  }
+
+  var globalNotifikasi = '';
+  if (notifikasiColIdx !== -1 && confData.length > 1) {
+    globalNotifikasi = String(confData[1][notifikasiColIdx] || '').trim();
   }
 
   var userRow = null;
@@ -404,6 +462,18 @@ function getUserConf_(ss, cleanUsername) {
     hasPelunasanAccess = String(userRow[pelunasanColIdx] || '').trim().toUpperCase() === 'YA';
   }
 
+  var userNotifikasi = '';
+  if (notifikasiColIdx !== -1 && userRow.length > notifikasiColIdx) {
+    userNotifikasi = String(userRow[notifikasiColIdx] || '').trim();
+  }
+
+  var finalNotifikasi = '';
+  if (globalNotifikasi && userNotifikasi && globalNotifikasi !== userNotifikasi) {
+    finalNotifikasi = globalNotifikasi + ' — ' + userNotifikasi;
+  } else {
+    finalNotifikasi = userNotifikasi || globalNotifikasi;
+  }
+
   return {
     found: true,
     confData: confData,
@@ -422,7 +492,8 @@ function getUserConf_(ss, cleanUsername) {
     hasNopelAccess: String(userRow[9] || '').trim() !== '',
     hasPelunasanAccess: hasPelunasanAccess,
     hasWatermark: hasWatermark,
-    archiveFolderId: archiveFolderId
+    archiveFolderId: archiveFolderId,
+    notifikasi: finalNotifikasi
   };
 }
 
@@ -509,8 +580,8 @@ function getARData(token, forceRefresh) {
   var isForce = Boolean(forceRefresh);
 
   var cache = CacheService.getScriptCache();
-  var arCacheKey = 'PTM_AR_V2_' + cleanUsername;
-  var nopelCacheKey = 'PTM_NOPEL_V2_' + cleanUsername;
+  var arCacheKey = 'PTM_AR_V3_' + cleanUsername;
+  var nopelCacheKey = 'PTM_NOPEL_V3_' + cleanUsername;
 
   if (isForce) {
     clearChunkedCache_(cache, arCacheKey);
@@ -544,6 +615,7 @@ function getARData(token, forceRefresh) {
       success: true,
       fromServerCache: true,
       username: session.username,
+      expiresAt: session.expiresAt,
       items: cachedAR.items || [],
       bankOptions: cachedAR.bankOptions || [],
       isInv: cachedAR.isInv || false,
@@ -554,6 +626,7 @@ function getARData(token, forceRefresh) {
       hasWatermark: cachedAR.hasWatermark || false,
       cloudWatchlist: liveWatchlist,
       waktuPembaruan: cachedAR.waktuPembaruan || '-',
+      notifikasi: cachedAR.notifikasi || '',
       nopelItems: cachedNopel ? (cachedNopel.items || []) : [],
       nopelWaktuPembaruan: cachedNopel ? (cachedNopel.waktuPembaruan || '-') : '-'
     };
@@ -711,6 +784,7 @@ function getARData(token, forceRefresh) {
     hasPelunasanAccess: userConf.hasPelunasanAccess,
     hasWatermark: userConf.hasWatermark,
     waktuPembaruan: waktuPembaruan,
+    notifikasi: userConf.notifikasi || '',
     _nopelPrefix: userConf.userNopelPrefix,
     _nopelSales: userConf.userNopelSales
   };
@@ -727,6 +801,7 @@ function getARData(token, forceRefresh) {
     success: true,
     fromServerCache: false,
     username: session.username,
+    expiresAt: session.expiresAt,
     items: filteredRows,
     bankOptions: bankOptions,
     isInv: userConf.isInv,
@@ -737,6 +812,7 @@ function getARData(token, forceRefresh) {
     hasWatermark: userConf.hasWatermark,
     cloudWatchlist: cloudWatchlist,
     waktuPembaruan: waktuPembaruan,
+    notifikasi: userConf.notifikasi || '',
     nopelItems: nopelItems,
     nopelWaktuPembaruan: nopelWaktuPembaruan
   };
