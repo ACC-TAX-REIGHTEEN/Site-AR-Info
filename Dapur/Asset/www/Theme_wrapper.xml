@@ -438,13 +438,19 @@
         var msg = event.data;
 
         if (msg.type === 'PTM_PING') {
+          var hasSaved = false;
+          try {
+            hasSaved = Boolean(localStorage.getItem('PTM_PARENT_SESSION'));
+          } catch(e) {}
+
           if (event.source && typeof event.source.postMessage === 'function') {
             event.source.postMessage({
               type: 'PTM_PARENT_OK',
               host: window.location.hostname,
               origin: window.location.origin,
               nonce: msg.nonce || '',
-              canShareFiles: parentCanShareFiles
+              canShareFiles: parentCanShareFiles,
+              hasSavedSession: hasSaved
             }, event.origin);
           }
           return;
@@ -452,6 +458,34 @@
 
         if (msg.type === 'PTM_READY') {
           dismissSplash();
+          return;
+        }
+
+        if (msg.type === 'PTM_SAVE_SESSION' && msg.session) {
+          try {
+            localStorage.setItem('PTM_PARENT_SESSION', JSON.stringify(msg.session));
+          } catch(e) {}
+          return;
+        }
+
+        if (msg.type === 'PTM_GET_SESSION') {
+          try {
+            var rawSession = localStorage.getItem('PTM_PARENT_SESSION');
+            var parsed = rawSession ? JSON.parse(rawSession) : null;
+            if (event.source && typeof event.source.postMessage === 'function') {
+              event.source.postMessage({
+                type: 'PTM_SESSION_RESTORED',
+                session: parsed
+              }, event.origin);
+            }
+          } catch(e) {}
+          return;
+        }
+
+        if (msg.type === 'PTM_CLEAR_SESSION') {
+          try {
+            localStorage.removeItem('PTM_PARENT_SESSION');
+          } catch(e) {}
           return;
         }
 
