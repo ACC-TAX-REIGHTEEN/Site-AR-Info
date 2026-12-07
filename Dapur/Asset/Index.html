@@ -11,6 +11,7 @@
 
   <?!= include('Index-css'); ?>
   <?!= include('Pelunasan-css'); ?>
+  <?!= include('Tutorial-css'); ?>
 </head>
 <body class="bg-gray-100 text-gray-800">
 
@@ -28,7 +29,7 @@
     </div>
   </div>
 
-  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[120] flex flex-col gap-2.5 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-[220] flex flex-col gap-2.5 pointer-events-none"></div>
 
   <div id="loginSection" class="hidden flex flex-col justify-center items-center min-h-screen px-4">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 sm:p-8 border border-gray-100">
@@ -123,11 +124,16 @@
       </nav>
 
       <div class="p-3 border-t border-white/10 space-y-1.5 bg-black/15">
+        <button type="button" id="navBtnTutorial" onclick="openTutorialView()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-amber-200 hover:text-white hover:bg-white/10 transition text-left">
+          <svg class="w-4 h-4 shrink-0 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Tutorial</span>
+        </button>
+
         <button type="button" onclick="closeSidebar(); openChangePasswordModal();" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-medium text-blue-100 hover:bg-white/10 transition text-left">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
           <span>Ubah Kata Sandi</span>
         </button>
-        <button type="button" onclick="handleLogout()" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:bg-rose-600/30 transition text-left">
+        <button type="button" onclick="handleLogout(false)" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs font-semibold text-rose-200 hover:bg-rose-600/30 transition text-left">
           <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
           <span>Keluar Sesi</span>
         </button>
@@ -154,7 +160,7 @@
               <svg class="w-3.5 h-3.5 shrink-0 text-blue-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               <span id="displayUserText" class="truncate">-</span>
             </span>
-            <button type="button" onclick="handleLogout()" class="hidden sm:inline-flex items-center justify-center gap-1.5 h-8 text-xs font-medium bg-red-600 hover:bg-red-700 px-2.5 rounded-lg transition whitespace-nowrap" title="Keluar Sesi">
+            <button type="button" onclick="handleLogout(false)" class="hidden sm:inline-flex items-center justify-center gap-1.5 h-8 text-xs font-medium bg-red-600 hover:bg-red-700 px-2.5 rounded-lg transition whitespace-nowrap" title="Keluar Sesi">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
               <span>Keluar</span>
             </button>
@@ -164,6 +170,22 @@
 
       <section id="arWorkspaceSection" onclick="autoCloseSidebarOnDesktopClick()" class="flex-grow flex flex-col w-full">
         <main class="max-w-7xl mx-auto px-3 sm:px-4 pt-3.5 sm:pt-6 pb-36 sm:pb-28 flex-grow w-full">
+
+          <div id="systemNotificationBanner" class="hidden mb-4 p-3.5 sm:p-4 rounded-2xl bg-amber-50/90 border border-amber-200 text-amber-950 shadow-sm flex items-start justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="w-7 h-7 rounded-xl bg-amber-200/70 text-amber-800 flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </span>
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-bold text-amber-900 leading-tight">Pengumuman &amp; Notifikasi</p>
+                <p id="systemNotificationText" class="text-[11px] sm:text-xs text-amber-950 mt-1 leading-relaxed whitespace-pre-line"></p>
+              </div>
+            </div>
+            <button type="button" onclick="dismissSystemNotification()" class="p-1 rounded-lg text-amber-700 hover:text-amber-950 hover:bg-amber-100 transition shrink-0" aria-label="Tutup Pengumuman">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+            </button>
+          </div>
+
           <div class="bg-white rounded-2xl shadow-md p-3.5 sm:p-5 mb-4 sm:mb-5 border border-gray-100">
             <label for="searchInput" class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-gray-700 mb-2">
               <svg class="w-4 h-4 text-navy shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
@@ -258,6 +280,31 @@
         <?!= include('Pelunasan'); ?>
       </div>
 
+      <section id="tutorialWorkspaceSection" onclick="autoCloseSidebarOnDesktopClick()" class="hidden flex-grow flex flex-col w-full">
+        <?!= include('Tutorial'); ?>
+      </section>
+
+    </div>
+  </div>
+
+  <div id="reauthModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden z-[250] flex justify-center items-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-5 sm:p-6 border border-slate-200 animate-in fade-in zoom-in duration-200">
+      <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto mb-3 border border-amber-200 shadow-sm">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+      </div>
+      <h3 class="font-bold text-navy mb-1 text-center text-sm sm:text-base">Sesi Berakhir Sementara</h3>
+      <p class="text-xs text-gray-500 text-center mb-4 leading-relaxed">Pekerjaan Anda tetap aman di layar. Masukkan kembali sandi akun untuk melanjutkan tanpa kehilangan pekerjaan.</p>
+      <form id="reauthForm" onsubmit="handleReauthSubmit(event)" class="space-y-3">
+        <div>
+          <label for="reauthPassInput" class="block text-xs font-semibold text-gray-700 mb-1">Kata Sandi (<span id="reauthUserDisplay">-</span>)</label>
+          <input type="password" id="reauthPassInput" required class="w-full px-3.5 py-2.5 text-xs sm:text-sm border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Masukkan Sandi Akun">
+        </div>
+        <div id="reauthMsg" class="text-xs text-red-600 text-center hidden"></div>
+        <div class="flex items-center gap-2 pt-2">
+          <button type="button" onclick="handleLogout(false)" class="flex-1 py-2.5 text-xs font-bold text-gray-500 hover:bg-gray-100 rounded-xl transition">Keluar Sesi</button>
+          <button type="submit" id="btnReauthSubmit" class="flex-1 py-2.5 bg-navy hover:bg-blue-950 text-white text-xs font-bold rounded-xl shadow transition">Perpanjang Sesi</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -332,7 +379,7 @@
               <svg class="w-5 h-5 text-indigo-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
               <span>Daftar Pantauan Piutang (Watchlist)</span>
             </h3>
-            <span id="watchlistCloudStatusBadge" class="text-[10px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">Cloud Sync Aktif</span>
+            <span id="watchlistCloudStatusBadge" class="text-[10px] bg-emerald-500/20 border border-emerald-400/40 text-emerald-200 px-2 py-0.5 rounded-full font-semibold">Tersimpan di Memori</span>
           </div>
           <p class="text-[10px] sm:text-xs text-blue-200 mt-0.5">Disortir otomatis berdasarkan No. Faktur terlama &amp; tersinkron antar-perangkat</p>
         </div>
@@ -669,5 +716,6 @@
 
   <?!= include('Index-js'); ?>
   <?!= include('Pelunasan-js'); ?>
+  <?!= include('Tutorial-js'); ?>
 </body>
 </html>

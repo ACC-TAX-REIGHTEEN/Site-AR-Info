@@ -1,0 +1,19 @@
+<style>
+  .tut-tab-btn {
+    position: relative;
+    outline: none;
+    user-select: none;
+  }
+  .tut-tab-btn.is-active {
+    border-bottom-color: #0b2545;
+    color: #0b2545;
+    background-color: #ffffff;
+  }
+  .tut-panel {
+    animation: tutFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+  @keyframes tutFadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+</style>
