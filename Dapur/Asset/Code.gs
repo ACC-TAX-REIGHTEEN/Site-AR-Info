@@ -327,7 +327,7 @@ function checkLogin(username, password) {
           return {
             success: false,
             locked: true,
-            message: 'Salah Pengguna atau Sandi 3x berturut-turut. Akun diblokir sementara selama 15 menit.'
+            message: 'Pengguna atau Sandi salah 3x berturut-turut. Akun diblokir sementara selama 15 menit.'
           };
         }
         return {
