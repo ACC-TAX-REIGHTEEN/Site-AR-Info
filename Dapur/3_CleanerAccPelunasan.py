@@ -13,7 +13,7 @@ if os.path.exists(config_file):
         idx = lines.index('[CONF]')
         for line in lines[idx + 1:]:
             line_clean = line.replace(' ', '').lower()
-            if line_clean.startswith('['): 
+            if line_clean.startswith('['):
                 break
             if 'conf_pay=ya' in line_clean:
                 run_pelunasan = True
@@ -26,10 +26,12 @@ if not run_pelunasan:
     sys.exit()
 
 input_file = 'Pelunasan.xls'
-
 if not os.path.exists(input_file):
-    print(f"--> File {input_file} tidak ditemukan!")
-    sys.exit()
+    if os.path.exists('Piutang.xls'):
+        input_file = 'Piutang.xls'
+    else:
+        print(f"--> File {input_file} tidak ditemukan!")
+        sys.exit()
 
 df_raw = None
 for eng in ['calamine', 'xlrd', 'openpyxl']:
@@ -63,16 +65,22 @@ col_mapping = {
     'nama': 'Nama Pelanggan',
     'nama pelanggan': 'Nama Pelanggan',
     'tgl faktur': 'Tgl Faktur',
+    'term': 'Term',
     'no. faktur': 'No. Faktur',
     'no. faktur. (so)': 'No. Faktur',
     'nilai faktur': 'Nilai Faktur',
-    'no. form': 'No. Form',
+    'total': 'Total Diterima',
     'total diterima': 'Total Diterima',
     'nilai terima': 'Nilai terima',
+    'diskon': 'Diskon',
     'nama bank': 'Nama Bank',
+    'no': 'No Cek',
     'no cek': 'No Cek',
+    'tgl bayar': 'Tgl Cek',
     'tgl cek': 'Tgl Cek',
-    'nama penjual': 'Nama Penjual'
+    'nama penjual': 'Nama Penjual',
+    'no. pelunasan': 'No. Form',
+    'no. form': 'No. Form'
 }
 
 df_data = df_raw.iloc[header_idx + 1:, valid_col_indices].copy()
@@ -80,7 +88,7 @@ raw_headers = [str(header_row[c]).strip() for c in valid_col_indices]
 df_data.columns = [col_mapping.get(h.lower(), h) for h in raw_headers]
 
 col_pelanggan = 'No. Pelanggan' if 'No. Pelanggan' in df_data.columns else df_data.columns[0]
-col_form = 'No. Form' if 'No. Form' in df_data.columns else df_data.columns[5]
+col_form = 'No. Form' if 'No. Form' in df_data.columns else df_data.columns[-1]
 
 df_data = df_data.dropna(subset=[col_pelanggan, col_form], how='all')
 mask_bukan_header = ~df_data[col_pelanggan].astype(str).str.lower().str.contains('no. pelanggan|total|grand total', na=False)
@@ -92,11 +100,11 @@ def bersihkan_angka(val):
         return 0.0
     if isinstance(val, (int, float)):
         return float(val)
-    
+
     val_str = str(val).strip()
     if not val_str or val_str.lower() == 'nan' or val_str.startswith('#'):
         return 0.0
-    
+
     if '.' in val_str and ',' in val_str:
         val_str = val_str.replace('.', '').replace(',', '.')
     elif ',' in val_str:
@@ -105,16 +113,19 @@ def bersihkan_angka(val):
         parts = val_str.split('.')
         if len(parts) > 2 or (len(parts) == 2 and len(parts[1]) == 3):
             val_str = val_str.replace('.', '')
-            
+
     try:
         return float(val_str)
     except ValueError:
         return 0.0
 
-num_cols = ['Nilai Faktur', 'Total Diterima', 'Nilai terima']
+num_cols = ['Nilai Faktur', 'Total Diterima', 'Nilai terima', 'Diskon']
 for col in num_cols:
     if col in df_data.columns:
         df_data[col] = df_data[col].apply(bersihkan_angka)
+
+if 'Term' in df_data.columns:
+    df_data['Term'] = df_data['Term'].apply(lambda x: int(bersihkan_angka(x)))
 
 str_cols = ['No. Pelanggan', 'Nama Pelanggan', 'No. Faktur', 'No. Form', 'Nama Bank', 'No Cek', 'Nama Penjual']
 for col in str_cols:
