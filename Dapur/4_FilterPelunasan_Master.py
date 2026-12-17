@@ -16,6 +16,7 @@ try:
     from google.oauth2.credentials import Credentials as UserCredentials
     from google_auth_oauthlib.flow import InstalledAppFlow
     from google.auth.transport.requests import Request
+    from google.auth.exceptions import RefreshError
     from googleapiclient.discovery import build
     from googleapiclient.http import MediaInMemoryUpload
 except ImportError:
@@ -71,6 +72,34 @@ def baca_excel(filepath):
             continue
     return pd.read_excel(filepath)
 
+COL_MAPPING = {
+    'no. pelanggan': 'No. Pelanggan',
+    'no.pelanggan': 'No. Pelanggan',
+    'nama': 'Nama Pelanggan',
+    'nama pelanggan': 'Nama Pelanggan',
+    'tgl faktur': 'Tgl Faktur',
+    'term': 'Term',
+    'no. faktur': 'No. Faktur',
+    'no. faktur. (so)': 'No. Faktur',
+    'nilai faktur': 'Nilai Faktur',
+    'total': 'Total Diterima',
+    'total diterima': 'Total Diterima',
+    'nilai terima': 'Nilai terima',
+    'diskon': 'Diskon',
+    'nama bank': 'Nama Bank',
+    'no': 'No Cek',
+    'no cek': 'No Cek',
+    'tgl bayar': 'Tgl Cek',
+    'tgl cek': 'Tgl Cek',
+    'nama penjual': 'Nama Penjual',
+    'no. pelunasan': 'No. Form',
+    'no. form': 'No. Form'
+}
+
+def normalisasi_kolom(df):
+    df.columns = [COL_MAPPING.get(str(c).strip().lower(), str(c).strip()) for c in df.columns]
+    return df
+
 BULAN_INDO_MAP = {
     'jan': '01', 'feb': '02', 'mar': '03', 'apr': '04',
     'mei': '05', 'jun': '06', 'jul': '07', 'ags': '08',
@@ -104,7 +133,7 @@ def generate_watermark():
     bln = BULAN_INDO_NAMA.get(now.strftime('%m'), now.strftime('%b'))
     return f"{now.strftime('%d')} {bln} {now.strftime('%Y - %H.%M')}"
 
-df_temp = baca_excel(INPUT_TEMP)
+df_temp = normalisasi_kolom(baca_excel(INPUT_TEMP))
 
 for col in ['No. Pelanggan', 'No. Faktur', 'No. Form']:
     if col in df_temp.columns:
@@ -113,7 +142,7 @@ for col in ['No. Pelanggan', 'No. Faktur', 'No. Form']:
 
 if os.path.exists(MASTER_FILE):
     try:
-        df_master = baca_excel(MASTER_FILE)
+        df_master = normalisasi_kolom(baca_excel(MASTER_FILE))
         for col in ['No. Pelanggan', 'No. Faktur', 'No. Form']:
             if col in df_master.columns:
                 df_master[col] = df_master[col].fillna('').astype(str).str.strip()
@@ -132,7 +161,7 @@ else:
 
 if os.path.exists(ref_piutang):
     try:
-        df_ref = baca_excel(ref_piutang)
+        df_ref = normalisasi_kolom(baca_excel(ref_piutang))
         if 'No. Pelanggan' in df_ref.columns and 'Nama Penjual' in df_ref.columns:
             df_ref['No. Pelanggan'] = df_ref['No. Pelanggan'].astype(str).str.strip()
             map_sales = df_ref.dropna(subset=['Nama Penjual']).drop_duplicates('No. Pelanggan').set_index('No. Pelanggan')['Nama Penjual'].to_dict()
@@ -141,6 +170,16 @@ if os.path.exists(ref_piutang):
             print("--> Enrichment Nama Penjual berhasil dicocokkan.")
     except Exception as e:
         print(f"--> Enrichment dilewati ({e})")
+
+kolom_layout = [
+    'No. Pelanggan', 'Nama Pelanggan', 'Tgl Faktur', 'Term',
+    'No. Faktur', 'Nilai Faktur', 'Total Diterima', 'Nilai terima',
+    'Diskon', 'Nama Bank', 'No Cek', 'Tgl Cek',
+    'Nama Penjual', 'No. Form'
+]
+
+kolom_master = [c for c in kolom_layout if c in df_combined.columns] + [c for c in df_combined.columns if c not in kolom_layout]
+df_combined = df_combined[kolom_master]
 
 if os.path.exists(MASTER_FILE):
     backup_file = MASTER_FILE.replace('.xlsx', '.bak.xlsx')
@@ -166,12 +205,6 @@ mask_arsip = (parsed_dates < tgl_min_aktif)
 
 df_aktif = df_combined[mask_aktif].copy().reset_index(drop=True)
 df_arsip = df_combined[mask_arsip].copy().reset_index(drop=True)
-
-kolom_layout = [
-    'No. Pelanggan', 'Nama Pelanggan', 'Tgl Faktur', 'No. Faktur', 
-    'Nilai Faktur', 'No. Form', 'Total Diterima', 'Nilai terima', 
-    'Nama Bank', 'No Cek', 'Tgl Cek', 'Nama Penjual'
-]
 
 for col in kolom_layout:
     if col not in df_aktif.columns:
@@ -202,20 +235,20 @@ else:
             except gspread.WorksheetNotFound:
                 ws = sh.add_worksheet(title=sheet_pelunasan, rows="3000", cols="20")
             
-            ws.batch_clear(['A2:M'])
+            ws.batch_clear(['A2:O'])
             
             if not df_aktif_ordered.empty:
                 df_upload = df_aktif_ordered.fillna('')
                 ws.update(df_upload.values.tolist(), range_name='A2')
             
             watermark_text = generate_watermark()
-            ws.update([[watermark_text]], range_name='M2')
+            ws.update([[watermark_text]], range_name='O2')
             
             with open(HASH_CACHE_FILE, 'w') as hf:
                 hf.write(active_hash)
                 
             print(f"--> [SUKSES] {len(df_aktif_ordered)} baris data diunggah ke '{sheet_pelunasan}'.")
-            print(f"--> [CAP AIR] Diperbarui di sel M2: {watermark_text}")
+            print(f"--> [CAP AIR] Diperbarui di sel O2: {watermark_text}")
         except Exception as e:
             print(f"--> [ERROR] Gagal upload ke Google Sheets: {e}")
     else:
@@ -225,18 +258,30 @@ def get_drive_service():
     creds = None
     if os.path.exists(TOKEN_DRIVE_FILE):
         creds = UserCredentials.from_authorized_user_file(TOKEN_DRIVE_FILE, SCOPES_DRIVE)
+
     if not creds or not creds.valid:
         if creds and creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-        else:
+            try:
+                creds.refresh(Request())
+            except RefreshError:
+                print("--> [INFO] Token Drive kedaluwarsa/dicabut. Menghapus token lama dan login ulang...")
+                creds = None
+                try:
+                    os.remove(TOKEN_DRIVE_FILE)
+                except OSError:
+                    pass
+
+        if not creds or not creds.valid:
             if not os.path.exists(CLIENT_SECRET_OAUTH):
                 print(f"--> [INFO] {CLIENT_SECRET_OAUTH} belum ada. Lewati sinkronisasi arsip ke Drive.")
                 return None
             print("--> Menyiapkan login Google Drive akun pemilik (hanya sekali)...")
             flow = InstalledAppFlow.from_client_secrets_file(CLIENT_SECRET_OAUTH, SCOPES_DRIVE)
-            creds = flow.run_local_server(port=0)
+            creds = flow.run_local_server(port=0, access_type='offline', prompt='consent')
+
         with open(TOKEN_DRIVE_FILE, 'w') as token:
             token.write(creds.to_json())
+
     return build('drive', 'v3', credentials=creds)
 
 if not df_arsip.empty and gdrive_folder_id:
